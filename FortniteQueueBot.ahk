@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.1)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.2)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -177,7 +177,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.1", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.2", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(140, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1423,7 +1423,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     jumpScheduledTick := 0
     if (busJumpTick > 0 && isAfkActive) {
         jumpScheduledTick := busJumpTick
-        busFoundTick := busJumpTick - 19000
+        busFoundTick := busJumpTick - 15000
         busJumpTick := 0
     }
     gliderEndTick := 0
@@ -1439,7 +1439,10 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     lastEyeCheckTick := 0
     spectatorEyeStreak := 0
     lastSpectatorHudCheckTick := 0
+    spectatorHudStreak := 0
+    spectatorLostStreak := 0
     isLocalSpectating := false
+    hasDiedInMatch := false
     spectatorCappedCountdown := false
     fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
 
@@ -1454,7 +1457,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
         ; Early loading exit: if Battle Bus is detected early during match loading screen
         if (phase = "Match loading..." && DetectBusActive()) {
-            busJumpTick := A_TickCount + 19000
+            busJumpTick := A_TickCount + 15000
             matchEndTick := 0
             return true
         }
@@ -1498,37 +1501,57 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             wasSpectating := isLocalSpectating
 
             if DetectSpectatorHUD() {
-                isLocalSpectating := true
-                spectatorEyeStreak := 0
+                spectatorHudStreak++
+                spectatorLostStreak := 0
+                if (spectatorHudStreak >= 2) {
+                    isLocalSpectating := true
+                    hasDiedInMatch := true
+                    spectatorEyeStreak := 0
 
-                if (!wasSpectating) {
-                    ; Just died and became spectator: immediately release held movement keys
-                    if isAfkActive && WinExist(fnExe)
-                        SendEvent "{w up}{a up}{s up}{d up}{Space up}"
-                    isGliderKeyDown := false
+                    if (!wasSpectating) {
+                        ; Just died and became spectator: immediately release held movement keys
+                        if isAfkActive && WinExist(fnExe)
+                            SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+                        isGliderKeyDown := false
 
-                    ; Cap remaining match countdown to 2 minutes if greater than 2m
-                    remMs := end - A_TickCount
-                    if (remMs > 120000) {
-                        end := A_TickCount + 120000
-                        matchEndTick := end
-                        spectatorCappedCountdown := true
-                        ToolTip "👀 Spectator mode detected! Inputs paused, countdown reduced to 2m"
-                    } else {
-                        ToolTip "👀 Spectator mode detected! Inputs paused (" Max(0, Ceil(remMs / 1000)) "s remaining)"
+                        ; Cap remaining match countdown to 2 minutes if greater than 2m
+                        remMs := end - A_TickCount
+                        if (remMs > 120000) {
+                            end := A_TickCount + 120000
+                            matchEndTick := end
+                            spectatorCappedCountdown := true
+                            ToolTip "👀 Spectator mode detected! Inputs paused, countdown reduced to 2m"
+                        } else {
+                            ToolTip "👀 Spectator mode detected! Inputs paused (" Max(0, Ceil(remMs / 1000)) "s remaining)"
+                        }
+                        SetTimer () => ToolTip(), -3500
                     }
-                    SetTimer () => ToolTip(), -3500
                 }
-            } else if (wasSpectating) {
-                ; Rebooted / Revived: automatically resume Anti-AFK simulation
-                isLocalSpectating := false
-                if (isAfkActive) {
-                    afkSubPhase := "ground_patrol"
-                    nextPatrolActionTick := A_TickCount + 500
+            } else {
+                spectatorHudStreak := 0
+                if (wasSpectating) {
+                    ; High hysteresis: require at least 15 consecutive checks (~4.5s) with NO spectator HUD
+                    ; AND verified presence of the local player's green health bar to confirm a genuine reboot
+                    spectatorLostStreak++
+                    if (spectatorLostStreak >= 15 && DetectLocalPlayerAlive()) {
+                        isLocalSpectating := false
+                        hasDiedInMatch := false
+                        spectatorLostStreak := 0
+                        if (isAfkActive) {
+                            afkSubPhase := "ground_patrol"
+                            nextPatrolActionTick := A_TickCount + 500
+                        }
+                        ToolTip "✨ Rebooted! Resuming Anti-AFK simulation..."
+                        SetTimer () => ToolTip(), -3000
+                    }
                 }
-                ToolTip "✨ Rebooted! Resuming Anti-AFK simulation..."
-                SetTimer () => ToolTip(), -3000
             }
+        } else if (!isSafeForSpectatorCheck) {
+            ; Enforce that local spectating is strictly impossible before touching down on the island
+            isLocalSpectating := false
+            hasDiedInMatch := false
+            spectatorHudStreak := 0
+            spectatorLostStreak := 0
         }
 
         ; ======================================================
@@ -1542,16 +1565,17 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             }
 
             ; 2. Spectator Eye Detection (requires teammateDeadConfirmed == true AND confirmed over 2 checks)
-            ; STRICTLY INHIBITED if WE are in spectator mode (the eye indicates WE are watching our teammate)
-            if (isLocalSpectating || DetectSpectatorHUD()) {
-                isLocalSpectating := true
+            ; STRICTLY INHIBITED if WE are in spectator mode or have died in this match
+            ; (When dead, any eye icon on screen is watching the teammate, never us!)
+            if (isLocalSpectating || hasDiedInMatch) {
                 spectatorEyeStreak := 0
-            } else if (teammateDeadConfirmed && (A_TickCount - lastEyeCheckTick >= 350)) {
+            } else if (isSafeForSpectatorCheck && teammateDeadConfirmed && (A_TickCount - lastEyeCheckTick >= 350)) {
                 lastEyeCheckTick := A_TickCount
                 if DetectSpectatorEye() {
                     ; Instant double-check: verify we did not enter spectator mode in this exact frame
                     if DetectSpectatorHUD() {
                         isLocalSpectating := true
+                        hasDiedInMatch := true
                         spectatorEyeStreak := 0
                     } else {
                         spectatorEyeStreak++
@@ -1574,6 +1598,22 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 }
             }
 
+            ; Safety time-based landing transition: after 30s of diving, the player has 100% landed on the island
+            if (afkSubPhase = "descending" && gliderEndTick && A_TickCount >= gliderEndTick) {
+                if (isGliderKeyDown) {
+                    SendEvent "{w up}"
+                    isGliderKeyDown := false
+                }
+                if WinActive(fnExe) {
+                    Sleep 150
+                    SmoothMouseMoveRel(0, -2300, 500)
+                }
+                afkSubPhase := "ground_patrol"
+                nextPatrolActionTick := A_TickCount + 1000
+                ToolTip "🛬 Landed! Anti-AFK ground patrol active."
+                SetTimer () => ToolTip(), -3000
+            }
+
             ; 3. In-Game Movement Simulation (executed ONLY when Fortnite window is active and NOT spectating)
             if (!isLocalSpectating && WinActive(fnExe)) {
                 if (afkSubPhase = "bus_waiting") {
@@ -1581,7 +1621,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     if (!busFoundTick && DetectBusActive()) {
                         busFoundTick := A_TickCount
                         ; Wait 22 seconds from doors open (jumps at ~14s remaining on 36s bus)
-                        jumpScheduledTick := busFoundTick + 19000
+                        jumpScheduledTick := busFoundTick + 15000
                     } else if (!busFoundTick && (A_TickCount - busWaitStartTick >= 90000)) {
                         ; Safety fallback: only triggers after 90 seconds if icon was completely missed
                         busFoundTick := A_TickCount
@@ -1615,18 +1655,6 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                         gliderEndTick := A_TickCount + 30000 ; 30s dive & landing phase
                     }
                 } else if (afkSubPhase = "descending") {
-                    ; Maintain continuous forward dive toward ground
-                    if (!isGliderKeyDown) {
-                        SendEvent "{w down}"
-                        isGliderKeyDown := true
-                    }
-
-                    ; Live landing countdown tooltip
-                    if (gliderEndTick && A_TickCount < gliderEndTick) {
-                        remDesc := Max(0, Ceil((gliderEndTick - A_TickCount) / 1000))
-                        ToolTip "🛬 Diving toward island: landing in " remDesc "s..."
-                    }
-
                     ; Check if 30s elapsed -> level camera and transition to ground patrol
                     if (A_TickCount >= gliderEndTick) {
                         SendEvent "{w up}"
@@ -1640,6 +1668,16 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                         nextPatrolActionTick := A_TickCount + 1000
                         ToolTip "🛬 Landed! Anti-AFK ground patrol active."
                         SetTimer () => ToolTip(), -3000
+                    } else {
+                        ; Maintain continuous forward dive toward ground
+                        if (!isGliderKeyDown) {
+                            SendEvent "{w down}"
+                            isGliderKeyDown := true
+                        }
+
+                        ; Live landing countdown tooltip
+                        remDesc := Max(0, Ceil((gliderEndTick - A_TickCount) / 1000))
+                        ToolTip "🛬 Diving toward island: landing in " remDesc "s..."
                     }
                 } else if (afkSubPhase = "ground_patrol") {
                     ; High-Activity Ground Patrol: continuous active WASD exploration & dynamic 360° camera panning
@@ -1732,8 +1770,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     }
                 }
             } else {
-                ; If user switched away from Fortnite, release any held movement keys
-                if (isGliderKeyDown || afkSubPhase = "ground_patrol" || afkSubPhase = "descending") {
+                ; If user switched away from Fortnite or spectator mode is active, release any held dive keys
+                if (isGliderKeyDown) {
                     SendEvent "{w up}{a up}{s up}{d up}{Space up}"
                     isGliderKeyDown := false
                 }
@@ -1965,7 +2003,7 @@ DetectSpectatorHUD() {
     yy2 := oy + Round(fh * 0.092)
 
     hasYellowName := false
-    if PixelSearch(&fx, &fy, yx1, yy1, yx2, yy2, 0xDFE02B, 35) {
+    if PixelSearch(&fx, &fy, yx1, yy1, yx2, yy2, 0xDFE02B, 25) {
         yellowCluster := 0
         Loop 7 {
             dy := (A_Index - 4) * step
@@ -1976,11 +2014,11 @@ DetectSpectatorHUD() {
                 g := (col >> 8) & 0xFF
                 b := col & 0xFF
                 ; Lime-yellow signature: vibrant green and red, low blue, green noticeably higher than blue
-                if (r >= 170 && g >= 160 && b <= 95 && (g - b >= 65) && Abs(r - g) <= 40)
+                if (r >= 180 && g >= 170 && b <= 90 && (g - b >= 70) && Abs(r - g) <= 35)
                     yellowCluster++
             }
         }
-        if (yellowCluster >= 8)
+        if (yellowCluster >= 10)
             hasYellowName := true
     }
 
@@ -1994,7 +2032,7 @@ DetectSpectatorHUD() {
     sy1 := oy + Round(fh * 0.018)
     sy2 := oy + Round(fh * 0.050)
 
-    if PixelSearch(&sfx, &sfy, sx1, sy1, sx2, sy2, 0xFFFFFF, 25) {
+    if PixelSearch(&sfx, &sfy, sx1, sy1, sx2, sy2, 0xFFFFFF, 20) {
         whiteCluster := 0
         Loop 7 {
             dy := (A_Index - 4) * step
@@ -2004,13 +2042,48 @@ DetectSpectatorHUD() {
                 r := (col >> 16) & 0xFF
                 g := (col >> 8) & 0xFF
                 b := col & 0xFF
-                if (r >= 210 && g >= 210 && b >= 210)
+                if (r >= 220 && g >= 220 && b >= 220)
                     whiteCluster++
             }
         }
-        if (whiteCluster >= 8)
+        if (whiteCluster >= 10)
             return true
     }
+
+    return false
+}
+
+; ----------------------------------------------------------
+; Local Player Alive Visual Detector
+; Confirms the local player is genuinely alive by scanning the bottom-left area for the local health or shield bar
+; Used to eliminate false-positive reboots while spectating
+; ----------------------------------------------------------
+DetectLocalPlayerAlive() {
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return false
+
+    try {
+        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
+            return false
+    }
+
+    ox := 0, oy := 0, fw := 0, fh := 0
+    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
+        return false
+
+    ; Local player health/shield bar area in bottom-left (below teammate slots)
+    ; In 1080p: X: 70..380, Y: 980..1055
+    hx1 := ox + Round(fw * 0.035)
+    hx2 := ox + Round(fw * 0.200)
+    hy1 := oy + Round(fh * 0.905)
+    hy2 := oy + Round(fh * 0.980)
+
+    CoordMode "Pixel", "Screen"
+    ; Search for green health bar (#74D64D with tolerance 35) or blue shield (#45B2EF with tolerance 30)
+    if PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x74D64D, 35) || PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x45B2EF, 30)
+        return true
 
     return false
 }
