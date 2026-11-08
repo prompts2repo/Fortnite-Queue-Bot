@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.3)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.4)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -177,7 +177,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.3", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.4", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(140, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1424,7 +1424,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     if (busJumpTick > 0) {
         if (isAfkActive) {
             jumpScheduledTick := busJumpTick
-            busFoundTick := busJumpTick - 15000
+            busFoundTick := busJumpTick - 13000
         }
         busJumpTick := 0
     }
@@ -1459,7 +1459,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
         ; Early loading exit: if Battle Bus is detected early during match loading screen
         if (phase = "Match loading..." && DetectBusActive()) {
-            busJumpTick := A_TickCount + 15000
+            busJumpTick := A_TickCount + 13000
             matchEndTick := 0
             return true
         }
@@ -1623,8 +1623,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     if (!busFoundTick && DetectBusActive()) {
                         busFoundTick := A_TickCount
                         ; Wait 22 seconds from doors open (jumps at ~14s remaining on 36s bus)
-                        jumpScheduledTick := busFoundTick + 15000
-                    } else if (!busFoundTick && (A_TickCount - busWaitStartTick >= 15000)) {
+                        jumpScheduledTick := busFoundTick + 13000
+                    } else if (!busFoundTick && (A_TickCount - busWaitStartTick >= 13000)) {
                         ; Safety fallback: triggers after 15s in-match if icon was completely missed after the 2-minute loading phase
                         busFoundTick := A_TickCount
                         jumpScheduledTick := A_TickCount + 100
@@ -1707,12 +1707,6 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                                 SendEvent "{Space}"
                             }
 
-                            ; 25% chance of a pickaxe strike while walking
-                            if (Random(1, 100) <= 25) {
-                                Sleep Random(150, 300)
-                                Click "Left"
-                            }
-
                             ; Complete stride duration
                             Sleep Random(500, 850)
                             SendEvent "{w up}"
@@ -1733,12 +1727,6 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                             SendEvent "{" dirKey " down}"
                             Sleep Random(1200, 2200)
                             SendEvent "{" dirKey " up}"
-
-                            ; 30% chance to swing pickaxe
-                            if (Random(1, 100) <= 30) {
-                                Sleep 150
-                                Click "Left"
-                            }
 
                             nextPatrolActionTick := A_TickCount + Random(400, 800)
 
