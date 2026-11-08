@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.2)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.3)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -57,7 +57,7 @@ OptionsBtn  := [initOptX, initOptY]
 LeaveBtn    := [initLeaveX, initLeaveY]
 
 InGameTime  := initGameMin * 60 * 1000
-LoadTime    := 60 * 1000
+LoadTime    := 120 * 1000 ; 2-minute safety loading timeout (or early start when Battle Bus green doors icon is detected)
 LobbyTime   := initLobbySec * 1000
 
 running := false
@@ -177,7 +177,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.2", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.3", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(140, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1421,9 +1421,11 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     busFoundTick := 0
     busWaitStartTick := A_TickCount
     jumpScheduledTick := 0
-    if (busJumpTick > 0 && isAfkActive) {
-        jumpScheduledTick := busJumpTick
-        busFoundTick := busJumpTick - 15000
+    if (busJumpTick > 0) {
+        if (isAfkActive) {
+            jumpScheduledTick := busJumpTick
+            busFoundTick := busJumpTick - 15000
+        }
         busJumpTick := 0
     }
     gliderEndTick := 0
@@ -1622,8 +1624,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                         busFoundTick := A_TickCount
                         ; Wait 22 seconds from doors open (jumps at ~14s remaining on 36s bus)
                         jumpScheduledTick := busFoundTick + 15000
-                    } else if (!busFoundTick && (A_TickCount - busWaitStartTick >= 90000)) {
-                        ; Safety fallback: only triggers after 90 seconds if icon was completely missed
+                    } else if (!busFoundTick && (A_TickCount - busWaitStartTick >= 15000)) {
+                        ; Safety fallback: triggers after 15s in-match if icon was completely missed after the 2-minute loading phase
                         busFoundTick := A_TickCount
                         jumpScheduledTick := A_TickCount + 100
                     }
