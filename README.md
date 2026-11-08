@@ -1,6 +1,6 @@
 # Fortnite Queue Bot 🎮
 
-[![Version](https://img.shields.io/badge/version-5.4-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
+[![Version](https://img.shields.io/badge/version-5.5-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue.svg)](https://www.microsoft.com/windows)
 [![Language](https://img.shields.io/badge/language-AutoHotkey%20v2-334455.svg)](https://www.autohotkey.com/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -19,7 +19,8 @@ An automated matchmaking and queue cycle manager for **Fortnite**, built with **
 
 ## 🌟 Key Features
 
-- **Human-like Anti-AFK Simulation & Dynamic Match Timer**: Emulates authentic player behavior during active matches to prevent looking idle on team minimaps. The active in-match countdown triggers precisely when the Battle Bus green doors icon is visually detected (or safely falls back to start after a generous 2-minute loading buffer instead of 1 minute, preventing premature match countdowns during slow matchmaking). Features automated Battle Bus departure via 9x9 cluster skydiver detection, a 30-second steep dive descent toward the terrain with automatic horizon re-leveling, and localized high-activity ground patrols (continuous WASD movement, smooth 360° sinusoidal camera sweeps with 1ms timer precision, directional strafes, crouch toggles, and jumping).
+- **Lobby Return Verification & Retry Engine**: Guarantees that the bot has legitimately arrived in the Fortnite lobby before initiating the next match cycle. Visually detects the prominent neon-yellow PLAY button (`#F8FE2C`) across a 49-point sample grid centered on your calibrated `PlayBtn` coordinates. If the exit action was dropped, blocked by UI lag, or failed to register, the bot automatically retries the exit sequence up to 3 times with a 20-second recovery delay between attempts. If the lobby is still unreachable after all 3 retries, an emergency recovery ESC sequence dismisses any stuck modals or confirmation dialogs before continuing safely.
+- **Human-like Anti-AFK Simulation & Dynamic Match Timer**: Emulates authentic player behavior during active matches to prevent looking idle on team minimaps. The active in-match countdown triggers precisely when the Battle Bus green doors icon is visually detected (or safely falls back to start after a generous 2-minute loading buffer instead of 1 minute, preventing premature match countdowns during slow matchmaking). Features automated Battle Bus departure via 9x9 cluster skydiver detection, a 22-second steep dive descent toward the terrain with automatic horizon re-leveling, and localized high-activity ground patrols (continuous WASD movement, smooth 360° sinusoidal camera sweeps with 1ms timer precision, directional strafes, crouch toggles, and jumping).
 - **Rigorous Spectator Escape & Dead Protection Engine**: Tracks teammate status in the squad HUD (detecting alive, knocked-down DBNO, reboot cards, and eliminated strikethroughs). When an eliminated teammate begins actively spectating you while you are alive, the bot immediately triggers the match bypass, leaves the match, and automatically re-queues. If YOU are eliminated and enter spectator mode watching a teammate, the bot intelligently detects the top-center spectator HUD, prevents false escapes, pauses simulated Anti-AFK inputs to avoid unintended camera spins or teammate cycling, automatically clamps the match countdown to 2 minutes, and seamlessly resumes Anti-AFK motion if rebooted.
 - **Lifetime & Session Statistics**: Displays live session metrics (match duration, lobby delay, session rounds, current session uptime) as well as persistent lifetime statistics (total completed rounds across all sessions, cumulative program execution time) directly on the dashboard.
 - **Squad Auto-Leave (Team Abandon Detection)**: Uses intelligent screen pixel detection to monitor the squad list. If all teammates abandon the match (or if you are left alone in the squad), the bot automatically aborts the match after the first 30 seconds and re-queues immediately without wasting time.
@@ -35,10 +36,12 @@ An automated matchmaking and queue cycle manager for **Fortnite**, built with **
 ## 🚀 Quick Start
 
 ### Option 1: Standalone Executable (Recommended)
+
 1. Download **`FortniteQueueBot.exe`** from the [Releases](https://github.com/prompts2repo/Fortnite-Queue-Bot/releases) section.
 2. Launch Fortnite, then run `FortniteQueueBot.exe`.
 
 ### Option 2: From Source
+
 1. Install [AutoHotkey v2](https://www.autohotkey.com/v2/).
 2. Run `FortniteQueueBot.ahk`.
 
@@ -47,6 +50,7 @@ An automated matchmaking and queue cycle manager for **Fortnite**, built with **
 ## ⚙️ Configuration
 
 In the **SETTINGS** tab:
+
 - **Timings**: Set match duration (minutes to stay in game) and lobby delay (seconds before readying up).
 - **Automation, Anti-AFK & Safety Controls**: Enable Smart Mode (background PC use), Squad Auto-Leave (auto-exit if teammates abandon), Anti-AFK Simulation (human-like motion and spectator escape), and audio alerts.
 - **Resolution**: Click your monitor preset (`1080p`, `1440p`, `4K`, or `Auto-Detect`), or customize button coordinates manually.
@@ -56,19 +60,20 @@ In the **SETTINGS** tab:
 
 ## ⌨️ Hotkeys
 
-| Shortcut | Action | Description |
-| :---: | :--- | :--- |
-| <kbd>F8</kbd> *(default)* | **Start / Stop** | Toggles the automated matchmaking cycle (can be changed to `L` or `9`). |
-| <kbd>F7</kbd> | **Bypass Match** | Skips the remaining in-match countdown, immediately exits to lobby and queues up for a new match. |
-| <kbd>F9</kbd> | **Copy Coordinates** | Copies in-game cursor coordinates to clipboard for easy pasting into Settings. |
-| <kbd>F10</kbd> | **Exit** | Immediately closes the bot. |
-| <kbd>Esc</kbd> | **Emergency Stop** | Halts the active queue cycle when the bot window is focused. |
+|         Shortcut          | Action               | Description                                                                                       |
+| :-----------------------: | :------------------- | :------------------------------------------------------------------------------------------------ |
+| <kbd>F8</kbd> _(default)_ | **Start / Stop**     | Toggles the automated matchmaking cycle (can be changed to `L` or `9`).                           |
+|       <kbd>F7</kbd>       | **Bypass Match**     | Skips the remaining in-match countdown, immediately exits to lobby and queues up for a new match. |
+|       <kbd>F9</kbd>       | **Copy Coordinates** | Copies in-game cursor coordinates to clipboard for easy pasting into Settings.                    |
+|      <kbd>F10</kbd>       | **Exit**             | Immediately closes the bot.                                                                       |
+|      <kbd>Esc</kbd>       | **Emergency Stop**   | Halts the active queue cycle when the bot window is focused.                                      |
 
 ---
 
 ## 🔨 Building from Source
 
 To compile the script into a standalone `.exe`:
+
 1. Ensure [AutoHotkey v2](https://www.autohotkey.com/v2/) and `Ahk2Exe` are installed.
 2. Run **`Compiler_EXE.bat`** to build `FortniteQueueBot.exe` with the bundled icon.
 

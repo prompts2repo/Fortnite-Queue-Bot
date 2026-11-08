@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.4)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.5)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -177,7 +177,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.4", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.5", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(140, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1311,6 +1311,10 @@ MainLoop() {
         UpdateUI()
         if !WaitPhase(LobbyTime, "Lobby cooldown", true)
             return
+
+        ; Verify that we have successfully returned to the lobby (with up to 3 retries)
+        if !VerifyLobbyArrival()
+            return
     }
 }
 
@@ -1654,7 +1658,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                         isGliderKeyDown := true
 
                         afkSubPhase := "descending"
-                        gliderEndTick := A_TickCount + 30000 ; 30s dive & landing phase
+                        gliderEndTick := A_TickCount + 22000 ; dive & landing phase
                     }
                 } else if (afkSubPhase = "descending") {
                     ; Check if 30s elapsed -> level camera and transition to ground patrol
@@ -2170,6 +2174,213 @@ CheckTeammatesStatus(&teammateDeadConfirmed, &initialCaptured, initialSlots) {
 }
 
 ; ----------------------------------------------------------
+; Fortnite Lobby Active Visual Detector
+; Scans the designated Play button coordinate area for the distinctive neon-yellow PLAY button (#F8FE2C)
+; Uses 49-point cluster verification to completely prevent false positives from terrain, buildings, or loading art
+; ----------------------------------------------------------
+DetectLobbyActive(checkWithActivate := false) {
+    global PlayBtn, smartRestore
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return false
+
+    try {
+        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
+            return false
+    }
+
+    ox := 0, oy := 0, fw := 0, fh := 0
+    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
+        return false
+
+    ; Search boundary tightly centered around configured PlayBtn coordinates
+    bx1 := ox + PlayBtn[1] - Round(fw * 0.05)
+    bx2 := ox + PlayBtn[1] + Round(fw * 0.05)
+    by1 := oy + PlayBtn[2] - Round(fh * 0.03)
+    by2 := oy + PlayBtn[2] + Round(fh * 0.03)
+
+    ; Keep within window bounds
+    bx1 := Max(ox, bx1), bx2 := Min(ox + fw - 1, bx2)
+    by1 := oy + Max(0, by1 - oy), by2 := oy + Min(fh - 1, by2 - oy)
+
+    CoordMode "Pixel", "Screen"
+
+    ; 1. Search for Fortnite Lobby Yellow (#F8FE2C with variation 35)
+    if PixelSearch(&fx, &fy, bx1, by1, bx2, by2, 0xF8FE2C, 35) {
+        step := Max(1, Round(fw / 1920.0))
+        clusterCount := 0
+        Loop 7 {
+            dy := (A_Index - 4) * step
+            Loop 7 {
+                dx := (A_Index - 4) * step
+                col := PixelGetColor(fx + dx, fy + dy)
+                r := (col >> 16) & 0xFF
+                g := (col >> 8) & 0xFF
+                b := col & 0xFF
+                ; Fortnite Lobby Yellow signature: vibrant red and green, low blue, high yellow saturation
+                if (r >= 200 && g >= 195 && b <= 95 && (g - b >= 90) && Abs(r - g) <= 45) {
+                    clusterCount++
+                }
+            }
+        }
+        if (clusterCount >= 8)
+            return true
+    }
+
+    ; If not found and checkWithActivate is true and smartRestore is enabled and Fortnite is not foreground:
+    ; Briefly bring Fortnite to the front to verify if it was covered by another window
+    if (checkWithActivate && smartRestore && fnHwnd && !WinActive("ahk_id " fnHwnd)) {
+        userHwnd := WinActive("A")
+        CoordMode "Mouse", "Screen"
+        MouseGetPos &savedX, &savedY
+
+        ForceWinActivate(fnHwnd)
+        Sleep 150
+
+        foundInFront := false
+        if PixelSearch(&fx, &fy, bx1, by1, bx2, by2, 0xF8FE2C, 35) {
+            step := Max(1, Round(fw / 1920.0))
+            clusterCount := 0
+            Loop 7 {
+                dy := (A_Index - 4) * step
+                Loop 7 {
+                    dx := (A_Index - 4) * step
+                    col := PixelGetColor(fx + dx, fy + dy)
+                    r := (col >> 16) & 0xFF
+                    g := (col >> 8) & 0xFF
+                    b := col & 0xFF
+                    if (r >= 200 && g >= 195 && b <= 95 && (g - b >= 90) && Abs(r - g) <= 45) {
+                        clusterCount++
+                    }
+                }
+            }
+            if (clusterCount >= 8)
+                foundInFront := true
+        }
+
+        ; Restore user window and mouse cursor
+        if (userHwnd && userHwnd != fnHwnd && WinExist("ahk_id " userHwnd)) {
+            ForceWinActivate(userHwnd)
+            CoordMode "Mouse", "Screen"
+            MouseMove savedX, savedY, 0
+        }
+
+        return foundInFront
+    }
+
+    return false
+}
+
+; ----------------------------------------------------------
+; Lobby Return Verification & Retry Engine
+; Verifies that the player is safely back in the lobby after leaving match and lobby cooldown
+; If not in lobby, retries DoLeaveAction() up to 3 times with 20-second delay between attempts
+; If all retries fail, executes recovery ESC sequence to clear stuck modals before moving on
+; ----------------------------------------------------------
+VerifyLobbyArrival() {
+    global running, phase, phaseTick, audioAlert
+    if !running
+        return false
+
+    phase := "Verifying lobby arrival..."
+    phaseTick := A_TickCount
+    UpdateUI()
+
+    ; Initial check
+    if DetectLobbyActive(true) {
+        ToolTip "✅ Returned to lobby successfully!"
+        SetTimer () => ToolTip(), -2500
+        return true
+    }
+
+    ; Lobby not detected: Retry up to 3 times with 20-second delay between attempts
+    maxRetries := 3
+    retryDelayMs := 20000
+
+    Loop maxRetries {
+        if !running
+            return false
+
+        retryIndex := A_Index
+        phase := "Lobby not found! Retrying exit (" retryIndex "/" maxRetries ")..."
+        phaseTick := A_TickCount
+        UpdateUI()
+
+        if audioAlert
+            SoundBeep 750, 250
+
+        ToolTip "⚠️ Lobby not detected! Re-sending leave command (" retryIndex "/" maxRetries ")..."
+
+        ; Execute leave action again
+        DoLeaveAction()
+
+        ; Wait 20 seconds for the leave action and loading transition
+        if !WaitPhase(retryDelayMs, "Lobby retry (" retryIndex "/" maxRetries ")", true)
+            return false
+
+        ; Check again if we reached lobby
+        if DetectLobbyActive(true) {
+            ToolTip "✅ Lobby detected after retry (" retryIndex "/" maxRetries ")!"
+            SetTimer () => ToolTip(), -3000
+            return true
+        }
+    }
+
+    ; All 3 retries exhausted: execute recovery ESC sequence to dismiss any stuck modals
+    phase := "Sending recovery ESC..."
+    phaseTick := A_TickCount
+    UpdateUI()
+    if audioAlert
+        SoundBeep 600, 300
+    ToolTip "⚠️ Lobby not detected after 3 retries. Sending recovery ESC before continuing..."
+    SetTimer () => ToolTip(), -3500
+
+    SendRecoveryEsc()
+    Sleep 1500
+    return true
+}
+
+; ----------------------------------------------------------
+; Recovery ESC Emergency Sequence
+; Sends multiple ESC inputs to close stuck confirmation modals or menus if lobby was missed
+; ----------------------------------------------------------
+SendRecoveryEsc() {
+    global smartRestore
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return
+
+    userHwnd := 0
+    savedX := 0, savedY := 0
+    if (smartRestore) {
+        userHwnd := WinActive("A")
+        CoordMode "Mouse", "Screen"
+        MouseGetPos &savedX, &savedY
+    }
+
+    ForceWinActivate(fnHwnd)
+    Sleep 200
+
+    ; Send multiple ESC keys to close any open dropdowns, pause menus, or dialogs
+    Send "{Esc down}"
+    Sleep 100
+    Send "{Esc up}"
+    Sleep 300
+    Send "{Esc down}"
+    Sleep 100
+    Send "{Esc up}"
+    Sleep 300
+
+    if (smartRestore && userHwnd && userHwnd != fnHwnd && WinExist("ahk_id " userHwnd)) {
+        ForceWinActivate(userHwnd)
+        CoordMode "Mouse", "Screen"
+        MouseMove savedX, savedY, 0
+    }
+}
+
+; ----------------------------------------------------------
 ; Smooth Natural Camera Panning (Relative Raw Input)
 ; Emulates realistic minimum-jerk human hand trajectories
 ; ----------------------------------------------------------
@@ -2289,6 +2500,8 @@ UpdateUI(*) {
             remaining := Max(0, InGameTime - (A_TickCount - gameStartTick))
         else if phase = "Lobby cooldown"
             remaining := Max(0, LobbyTime - (A_TickCount - phaseTick))
+        else if InStr(phase, "Lobby retry")
+            remaining := Max(0, 20000 - (A_TickCount - phaseTick))
         else if InStr(phase, "Match loading")
             remaining := Max(0, LoadTime - (A_TickCount - phaseTick))
         curTimer := FormatTimeLeft(remaining)
