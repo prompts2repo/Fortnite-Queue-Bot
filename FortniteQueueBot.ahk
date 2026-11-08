@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v4.2)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.0)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -43,6 +43,10 @@ if !(initAudioAlert = 0 || initAudioAlert = 1)
 initSquadAutoLeave := Integer(RegRead(REG_SETTINGS, "SquadAutoLeave", 0))
 if !(initSquadAutoLeave = 0 || initSquadAutoLeave = 1)
     initSquadAutoLeave := 0
+
+initAntiAfk := Integer(RegRead(REG_SETTINGS, "AntiAfk", 1))
+if !(initAntiAfk = 0 || initAntiAfk = 1)
+    initAntiAfk := 1
 
 ; Load persisted lifetime statistics across all sessions
 initTotalRounds     := Integer(RegRead(REG_SETTINGS, "TotalRounds", 0))
@@ -76,6 +80,9 @@ audioAlert := initAudioAlert
 selectedAudioAlert := initAudioAlert
 squadAutoLeave := initSquadAutoLeave
 selectedSquadAutoLeave := initSquadAutoLeave
+antiAfk := initAntiAfk
+selectedAntiAfk := initAntiAfk
+busJumpTick := 0
 
 ; Theme Colors
 BG         := "0B0E14"   ; Midnight black background
@@ -169,7 +176,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v4.2", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.0", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(140, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -221,22 +228,28 @@ hPillActive_9    := CreateRoundedHBitmap(52, 34, 8, 0xFF7C3AED, 0, 0, "9", "Sego
 hPillInactive_9  := CreateRoundedHBitmap(52, 34, 8, 0xFF182030, 0xFF2B374E, 1, "9", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF131926)
 
 ; Smart Multitasking pill buttons
-hPillActive_SmartOn    := CreateRoundedHBitmap(72, 28, 6, 0xFF10B981, 0, 0, "ENABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_SmartOn  := CreateRoundedHBitmap(72, 28, 6, 0xFF182030, 0xFF2B374E, 1, "ENABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
-hPillActive_SmartOff   := CreateRoundedHBitmap(74, 28, 6, 0xFFE11D48, 0, 0, "DISABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_SmartOff := CreateRoundedHBitmap(74, 28, 6, 0xFF182030, 0xFF2B374E, 1, "DISABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
+hPillActive_SmartOn    := CreateRoundedHBitmap(66, 28, 6, 0xFF10B981, 0, 0, "ENABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
+hPillInactive_SmartOn  := CreateRoundedHBitmap(66, 28, 6, 0xFF182030, 0xFF2B374E, 1, "ENABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
+hPillActive_SmartOff   := CreateRoundedHBitmap(68, 28, 6, 0xFFE11D48, 0, 0, "DISABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
+hPillInactive_SmartOff := CreateRoundedHBitmap(68, 28, 6, 0xFF182030, 0xFF2B374E, 1, "DISABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
 
 ; Squad Auto-Leave pill buttons
-hPillActive_SquadOn    := CreateRoundedHBitmap(72, 28, 6, 0xFF10B981, 0, 0, "ENABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_SquadOn  := CreateRoundedHBitmap(72, 28, 6, 0xFF182030, 0xFF2B374E, 1, "ENABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
-hPillActive_SquadOff   := CreateRoundedHBitmap(74, 28, 6, 0xFFE11D48, 0, 0, "DISABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_SquadOff := CreateRoundedHBitmap(74, 28, 6, 0xFF182030, 0xFF2B374E, 1, "DISABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
+hPillActive_SquadOn    := CreateRoundedHBitmap(66, 28, 6, 0xFF10B981, 0, 0, "ENABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
+hPillInactive_SquadOn  := CreateRoundedHBitmap(66, 28, 6, 0xFF182030, 0xFF2B374E, 1, "ENABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
+hPillActive_SquadOff   := CreateRoundedHBitmap(68, 28, 6, 0xFFE11D48, 0, 0, "DISABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
+hPillInactive_SquadOff := CreateRoundedHBitmap(68, 28, 6, 0xFF182030, 0xFF2B374E, 1, "DISABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
+
+; Anti-AFK Simulation pill buttons
+hPillActive_AntiAfkOn    := CreateRoundedHBitmap(66, 28, 6, 0xFF10B981, 0, 0, "ENABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
+hPillInactive_AntiAfkOn  := CreateRoundedHBitmap(66, 28, 6, 0xFF182030, 0xFF2B374E, 1, "ENABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
+hPillActive_AntiAfkOff   := CreateRoundedHBitmap(68, 28, 6, 0xFFE11D48, 0, 0, "DISABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
+hPillInactive_AntiAfkOff := CreateRoundedHBitmap(68, 28, 6, 0xFF182030, 0xFF2B374E, 1, "DISABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
 
 ; Audio Pre-alert pill buttons
-hPillActive_AudioOn    := CreateRoundedHBitmap(76, 28, 6, 0xFF7C3AED, 0, 0, "BEEP ON", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_AudioOn  := CreateRoundedHBitmap(76, 28, 6, 0xFF182030, 0xFF2B374E, 1, "BEEP ON", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
-hPillActive_AudioOff   := CreateRoundedHBitmap(68, 28, 6, 0xFF64748B, 0, 0, "MUTED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_AudioOff := CreateRoundedHBitmap(68, 28, 6, 0xFF182030, 0xFF2B374E, 1, "MUTED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
+hPillActive_AudioOn    := CreateRoundedHBitmap(66, 28, 6, 0xFF7C3AED, 0, 0, "BEEP ON", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
+hPillInactive_AudioOn  := CreateRoundedHBitmap(66, 28, 6, 0xFF182030, 0xFF2B374E, 1, "BEEP ON", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
+hPillActive_AudioOff   := CreateRoundedHBitmap(62, 28, 6, 0xFF64748B, 0, 0, "MUTED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
+hPillInactive_AudioOff := CreateRoundedHBitmap(62, 28, 6, 0xFF182030, 0xFF2B374E, 1, "MUTED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
 
 ; Resolution Preset pill buttons
 hPillActive_1080p   := CreateRoundedHBitmap(68, 26, 6, 0xFF7C3AED, 0, 0, "1080p", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF131926)
@@ -480,43 +493,54 @@ KeyBtn_9 := AddCustomPicture("x556 y140 w52 h34 Hidden", initHotkey = "9" ? hPil
 KeyBtn_9.OnEvent("Click", (*) => SelectKey("9"))
 ClickableHwnds[KeyBtn_9.Hwnd] := true
 
-; Card 2: Smart Multitasking & Squad Auto-Leave
+; Card 2: Smart Multitasking, Anti-AFK & Safety Controls
 Card2Pic := AddCustomPicture("x30 y194 w640 h94 Hidden", hSettingsCard2)
-MultiHead := MainGui.AddText("x50 y204 w580 h18 Background131926 cF8FAFC Hidden", "SMART MULTITASKING && SQUAD AUTO-LEAVE")
+MultiHead := MainGui.AddText("x50 y204 w580 h18 Background131926 cF8FAFC Hidden", "AUTOMATION, ANTI-AFK && SAFETY CONTROLS")
 MultiHead.SetFont("s9 Bold", "Segoe UI")
-MultiSub := MainGui.AddText("x50 y222 w580 h16 Background131926 c8E9AA8 Hidden", "Restores active window (Smart) and/or auto-leaves if all teammates abandon.")
+MultiSub := MainGui.AddText("x50 y222 w580 h16 Background131926 c8E9AA8 Hidden", "Smart window restore, Squad Auto-Leave, Anti-AFK simulation, and Audio alerts.")
 MultiSub.SetFont("s8", "Segoe UI")
 
 ; Smart Mode Toggle Pills (Col 1)
-SmartLabel := MainGui.AddText("x50 y240 w150 h14 Background131926 c8E9AA8 Hidden", "SMART MODE")
+SmartLabel := MainGui.AddText("x48 y240 w136 h14 Background131926 c8E9AA8 Hidden", "SMART MODE")
 SmartLabel.SetFont("s8 Bold", "Segoe UI")
-SmartBtn_On := AddCustomPicture("x50 y256 w72 h28 Hidden", initSmartRestore = 1 ? hPillActive_SmartOn : hPillInactive_SmartOn)
+SmartBtn_On := AddCustomPicture("x48 y256 w66 h28 Hidden", initSmartRestore = 1 ? hPillActive_SmartOn : hPillInactive_SmartOn)
 SmartBtn_On.OnEvent("Click", (*) => SelectSmartRestore(1))
 ClickableHwnds[SmartBtn_On.Hwnd] := true
 
-SmartBtn_Off := AddCustomPicture("x126 y256 w74 h28 Hidden", initSmartRestore = 0 ? hPillActive_SmartOff : hPillInactive_SmartOff)
+SmartBtn_Off := AddCustomPicture("x116 y256 w68 h28 Hidden", initSmartRestore = 0 ? hPillActive_SmartOff : hPillInactive_SmartOff)
 SmartBtn_Off.OnEvent("Click", (*) => SelectSmartRestore(0))
 ClickableHwnds[SmartBtn_Off.Hwnd] := true
 
 ; Squad Auto-Leave Toggle Pills (Col 2)
-SquadLabel := MainGui.AddText("x224 y240 w160 h14 Background131926 c8E9AA8 Hidden", "SQUAD AUTO-LEAVE")
+SquadLabel := MainGui.AddText("x196 y240 w136 h14 Background131926 c8E9AA8 Hidden", "SQUAD AUTO-LEAVE")
 SquadLabel.SetFont("s8 Bold", "Segoe UI")
-SquadBtn_On := AddCustomPicture("x224 y256 w72 h28 Hidden", initSquadAutoLeave = 1 ? hPillActive_SquadOn : hPillInactive_SquadOn)
+SquadBtn_On := AddCustomPicture("x196 y256 w66 h28 Hidden", initSquadAutoLeave = 1 ? hPillActive_SquadOn : hPillInactive_SquadOn)
 SquadBtn_On.OnEvent("Click", (*) => SelectSquadAutoLeave(1))
 ClickableHwnds[SquadBtn_On.Hwnd] := true
 
-SquadBtn_Off := AddCustomPicture("x300 y256 w74 h28 Hidden", initSquadAutoLeave = 0 ? hPillActive_SquadOff : hPillInactive_SquadOff)
+SquadBtn_Off := AddCustomPicture("x264 y256 w68 h28 Hidden", initSquadAutoLeave = 0 ? hPillActive_SquadOff : hPillInactive_SquadOff)
 SquadBtn_Off.OnEvent("Click", (*) => SelectSquadAutoLeave(0))
 ClickableHwnds[SquadBtn_Off.Hwnd] := true
 
-; Audio Pre-alert Toggle Pills (Col 3)
-AudioLabel := MainGui.AddText("x398 y240 w150 h14 Background131926 c8E9AA8 Hidden", "AUDIO ALERTS")
+; Anti-AFK Simulation Toggle Pills (Col 3)
+AntiAfkLabel := MainGui.AddText("x344 y240 w136 h14 Background131926 c8E9AA8 Hidden", "ANTI-AFK SIM")
+AntiAfkLabel.SetFont("s8 Bold", "Segoe UI")
+AntiAfkBtn_On := AddCustomPicture("x344 y256 w66 h28 Hidden", initAntiAfk = 1 ? hPillActive_AntiAfkOn : hPillInactive_AntiAfkOn)
+AntiAfkBtn_On.OnEvent("Click", (*) => SelectAntiAfk(1))
+ClickableHwnds[AntiAfkBtn_On.Hwnd] := true
+
+AntiAfkBtn_Off := AddCustomPicture("x412 y256 w68 h28 Hidden", initAntiAfk = 0 ? hPillActive_AntiAfkOff : hPillInactive_AntiAfkOff)
+AntiAfkBtn_Off.OnEvent("Click", (*) => SelectAntiAfk(0))
+ClickableHwnds[AntiAfkBtn_Off.Hwnd] := true
+
+; Audio Pre-alert Toggle Pills (Col 4)
+AudioLabel := MainGui.AddText("x492 y240 w136 h14 Background131926 c8E9AA8 Hidden", "AUDIO ALERTS")
 AudioLabel.SetFont("s8 Bold", "Segoe UI")
-AudioBtn_On := AddCustomPicture("x398 y256 w76 h28 Hidden", initAudioAlert = 1 ? hPillActive_AudioOn : hPillInactive_AudioOn)
+AudioBtn_On := AddCustomPicture("x492 y256 w66 h28 Hidden", initAudioAlert = 1 ? hPillActive_AudioOn : hPillInactive_AudioOn)
 AudioBtn_On.OnEvent("Click", (*) => SelectAudioAlert(1))
 ClickableHwnds[AudioBtn_On.Hwnd] := true
 
-AudioBtn_Off := AddCustomPicture("x478 y256 w68 h28 Hidden", initAudioAlert = 0 ? hPillActive_AudioOff : hPillInactive_AudioOff)
+AudioBtn_Off := AddCustomPicture("x560 y256 w62 h28 Hidden", initAudioAlert = 0 ? hPillActive_AudioOff : hPillInactive_AudioOff)
 AudioBtn_Off.OnEvent("Click", (*) => SelectAudioAlert(0))
 ClickableHwnds[AudioBtn_Off.Hwnd] := true
 
@@ -669,7 +693,7 @@ SettingsHint.SetFont("s8", "Segoe UI")
 SettingsControls := [Card1Pic, TimingHead, TimingSub, GameLabel, GameBoxPic, GameEdit, GameUnit
     , LobbyLabel, LobbyBoxPic, LobbyEdit, LobbyUnit
     , HotkeyLabel, KeyBtn_F8, KeyBtn_L, KeyBtn_9
-    , Card2Pic, MultiHead, MultiSub, SmartLabel, SmartBtn_On, SmartBtn_Off, SquadLabel, SquadBtn_On, SquadBtn_Off, AudioLabel, AudioBtn_On, AudioBtn_Off
+    , Card2Pic, MultiHead, MultiSub, SmartLabel, SmartBtn_On, SmartBtn_Off, SquadLabel, SquadBtn_On, SquadBtn_Off, AntiAfkLabel, AntiAfkBtn_On, AntiAfkBtn_Off, AudioLabel, AudioBtn_On, AudioBtn_Off
     , Card3Pic, CoordHead, CoordSub, PresetLbl, Btn_1080p, Btn_1440p, Btn_4K, Btn_Auto, PresetHint
     , PlayLabel, PlayXTag, PlayXBoxPic, PlayX, PlayYTag, PlayYBoxPic, PlayY
     , OptionsLabel, OptionsXTag, OptionsXBoxPic, OptionsX, OptionsYTag, OptionsYBoxPic, OptionsY
@@ -919,6 +943,14 @@ SelectAudioAlert(val) {
     SetCtrlBitmap(AudioBtn_Off, val = 0 ? hPillActive_AudioOff : hPillInactive_AudioOff)
 }
 
+SelectAntiAfk(val) {
+    global selectedAntiAfk, AntiAfkBtn_On, AntiAfkBtn_Off
+    global hPillActive_AntiAfkOn, hPillInactive_AntiAfkOn, hPillActive_AntiAfkOff, hPillInactive_AntiAfkOff
+    selectedAntiAfk := val
+    SetCtrlBitmap(AntiAfkBtn_On,  val = 1 ? hPillActive_AntiAfkOn  : hPillInactive_AntiAfkOn)
+    SetCtrlBitmap(AntiAfkBtn_Off, val = 0 ? hPillActive_AntiAfkOff : hPillInactive_AntiAfkOff)
+}
+
 DetectInitialPreset() {
     global initPlayX, initPlayY, initOptX, initOptY
     if (initPlayX = 262 && initPlayY = 912 && initOptX = 1678 && initOptY = 73)
@@ -1015,6 +1047,7 @@ SaveSettings() {
     global InGameTime, LobbyTime, GameEdit, LobbyEdit, PlayBtn, OptionsBtn, LeaveBtn
     global PlayX, PlayY, OptionsX, OptionsY, LeaveX, LeaveY, selectedHotkey, startHotkey, StartBtn, running, REG_SETTINGS
     global smartRestore, selectedSmartRestore, audioAlert, selectedAudioAlert, squadAutoLeave, selectedSquadAutoLeave
+    global antiAfk, selectedAntiAfk
 
     gVal := Trim(GameEdit.Value)
     lVal := Trim(LobbyEdit.Value)
@@ -1062,6 +1095,7 @@ SaveSettings() {
     smartRestore := selectedSmartRestore
     audioAlert := selectedAudioAlert
     squadAutoLeave := selectedSquadAutoLeave
+    antiAfk := selectedAntiAfk
 
     ; Persist settings in Windows Registry (no external files needed, 100% portable single EXE)
     try {
@@ -1077,6 +1111,7 @@ SaveSettings() {
         RegWrite(smartRestore, "REG_DWORD", REG_SETTINGS, "SmartRestore")
         RegWrite(audioAlert, "REG_DWORD", REG_SETTINGS, "AudioAlert")
         RegWrite(squadAutoLeave, "REG_DWORD", REG_SETTINGS, "SquadAutoLeave")
+        RegWrite(antiAfk, "REG_DWORD", REG_SETTINGS, "AntiAfk")
     }
 
     ; Update Start button graphic with new hotkey
@@ -1095,6 +1130,7 @@ ResetSettings() {
     SelectKey("F8")
     SelectSmartRestore(0)
     SelectSquadAutoLeave(0)
+    SelectAntiAfk(1)
     SelectAudioAlert(1)
     ApplyAutoDetect()
     savedTotalR := totalRounds
@@ -1250,7 +1286,7 @@ MainLoop() {
             return
         gameStartTick := A_TickCount
         bypassMatch := false
-        if !WaitPhase(InGameTime, "In match", true, true)
+        if !WaitPhase(InGameTime, "In match", true, true, true)
             return
         phase := "Leaving match..."
         phaseTick := A_TickCount
@@ -1359,8 +1395,8 @@ DoLeaveAction() {
     }
 }
 
-WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false) {
-    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick
+WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableAntiAfk := false) {
+    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick
     phase := label
     phaseTick := A_TickCount
     UpdateUI()
@@ -1368,15 +1404,50 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false) {
     alertDone := false
     lastSquadCheckTick := 0
 
+    ; Anti-AFK state tracking (only active during "In match" and when antiAfk == 1)
+    isAfkActive := (enableAntiAfk && antiAfk && phase = "In match")
+    afkSubPhase := "bus_waiting" ; "bus_waiting", "gliding", "ground_patrol"
+    busFoundTick := 0
+    busWaitStartTick := A_TickCount
+    jumpScheduledTick := 0
+    if (busJumpTick > 0 && isAfkActive) {
+        jumpScheduledTick := busJumpTick
+        busFoundTick := busJumpTick - 19000
+        busJumpTick := 0
+    }
+    gliderEndTick := 0
+    nextGlideTurnTick := 0
+    nextPatrolActionTick := 0
+    isGliderKeyDown := false
+
+    ; Teammate tracking
+    initialSlots := [false, false, false]
+    initialCaptured := false
+    teammateDeadConfirmed := false
+    lastTeamCheckTick := 0
+    lastEyeCheckTick := 0
+    spectatorEyeStreak := 0
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+
     while A_TickCount < end {
         if !running {
+            if isAfkActive && WinExist(fnExe)
+                SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             ToolTip
             return false
+        }
+
+        ; Early loading exit: if Battle Bus is detected early during match loading screen
+        if (phase = "Match loading..." && DetectBusActive()) {
+            busJumpTick := A_TickCount + 19000
+            return true
         }
 
         ; Bypass match countdown early when F7 is pressed
         if (bypassMatch && phase = "In match") {
             bypassMatch := false
+            if isAfkActive && WinExist(fnExe)
+                SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             return true
         }
 
@@ -1392,7 +1463,207 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false) {
                         SoundBeep 750, 200
                     ToolTip "⚠️ Squad abandoned! Leaving match early..."
                     SetTimer () => ToolTip(), -3000
+                    if isAfkActive && WinExist(fnExe)
+                        SendEvent "{w up}{a up}{s up}{d up}{Space up}"
                     return true ; Exit wait loop immediately to trigger DoLeaveAction()
+                }
+            }
+        }
+
+        ; ======================================================
+        ; Anti-AFK Engine: Spectator Detection & Motion Simulator
+        ; ======================================================
+        if (isAfkActive) {
+            ; 1. Teammate Status Monitoring (every 1000ms)
+            if (A_TickCount - lastTeamCheckTick >= 1000) {
+                lastTeamCheckTick := A_TickCount
+                CheckTeammatesStatus(&teammateDeadConfirmed, &initialCaptured, initialSlots)
+            }
+
+            ; 2. Spectator Eye Detection (requires teammateDeadConfirmed == true AND confirmed over 2 checks)
+            if (teammateDeadConfirmed && (A_TickCount - lastEyeCheckTick >= 350)) {
+                lastEyeCheckTick := A_TickCount
+                if DetectSpectatorEye() {
+                    spectatorEyeStreak++
+                    if (spectatorEyeStreak >= 2) {
+                        phase := "Spectator detected! Leaving match..."
+                        phaseTick := A_TickCount
+                        UpdateUI()
+                        if audioAlert
+                            SoundBeep 1200, 250
+                        ToolTip "👀 Teammate spectating! Leaving match to protect AFK..."
+                        SetTimer () => ToolTip(), -3000
+                        if WinExist(fnExe)
+                            SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+                        return true ; Breaks out of WaitPhase and triggers DoLeaveAction()!
+                    }
+                } else {
+                    spectatorEyeStreak := 0
+                }
+            }
+
+            ; 3. In-Game Movement Simulation (executed ONLY when Fortnite window is active)
+            if WinActive(fnExe) {
+                if (afkSubPhase = "bus_waiting") {
+                    ; Scan for green bus icon
+                    if (!busFoundTick && DetectBusActive()) {
+                        busFoundTick := A_TickCount
+                        ; Wait 22 seconds from doors open (jumps at ~14s remaining on 36s bus)
+                        jumpScheduledTick := busFoundTick + 19000
+                    } else if (!busFoundTick && (A_TickCount - busWaitStartTick >= 90000)) {
+                        ; Safety fallback: only triggers after 90 seconds if icon was completely missed
+                        busFoundTick := A_TickCount
+                        jumpScheduledTick := A_TickCount + 100
+                    }
+
+                    ; Live countdown tooltip so the user can see exact seconds remaining
+                    if (busFoundTick && jumpScheduledTick && A_TickCount < jumpScheduledTick) {
+                        remSec := Max(0, Ceil((jumpScheduledTick - A_TickCount) / 1000))
+                        ToolTip "🚌 Battle Bus doors open! Jumping in " remSec "s..."
+                    } else if (!busFoundTick) {
+                        ToolTip "⏳ Anti-AFK: Waiting for Battle Bus green doors icon..."
+                    }
+
+                    ; Execute bus jump and dive toward landing zone
+                    if (jumpScheduledTick && A_TickCount >= jumpScheduledTick) {
+                        ToolTip "⚡ Jumping from bus! Diving toward landing zone..."
+                        SendEvent "{Space down}"
+                        Sleep 150
+                        SendEvent "{Space up}"
+                        Sleep 250
+
+                        ; Pitch camera downward toward the ground for steep dive descent
+                        SmoothMouseMoveRel(0, 1600, 500)
+
+                        ; Hold W down for fast forward diving descent
+                        SendEvent "{w down}"
+                        isGliderKeyDown := true
+
+                        afkSubPhase := "descending"
+                        gliderEndTick := A_TickCount + 30000 ; 30s dive & landing phase
+                    }
+                } else if (afkSubPhase = "descending") {
+                    ; Maintain continuous forward dive toward ground
+                    if (!isGliderKeyDown) {
+                        SendEvent "{w down}"
+                        isGliderKeyDown := true
+                    }
+
+                    ; Live landing countdown tooltip
+                    if (gliderEndTick && A_TickCount < gliderEndTick) {
+                        remDesc := Max(0, Ceil((gliderEndTick - A_TickCount) / 1000))
+                        ToolTip "🛬 Diving toward island: landing in " remDesc "s..."
+                    }
+
+                    ; Check if 30s elapsed -> level camera and transition to ground patrol
+                    if (A_TickCount >= gliderEndTick) {
+                        SendEvent "{w up}"
+                        isGliderKeyDown := false
+                        Sleep 150
+
+                        ; Pitch camera back upward to level horizon (counteract the initial dive tilt)
+                        SmoothMouseMoveRel(0, -2300, 500)
+
+                        afkSubPhase := "ground_patrol"
+                        nextPatrolActionTick := A_TickCount + 1000
+                        ToolTip "🛬 Landed! Anti-AFK ground patrol active."
+                        SetTimer () => ToolTip(), -3000
+                    }
+                } else if (afkSubPhase = "ground_patrol") {
+                    ; High-Activity Ground Patrol: continuous active WASD exploration & dynamic 360° camera panning
+                    if (A_TickCount >= nextPatrolActionTick) {
+                        actionRoll := Random(1, 100)
+
+                        if (actionRoll <= 50) {
+                            ; 1. Active Forward Stride & Steering (50% chance): walks forward 1800-3200ms while smoothly steering camera
+                            walkDuration := Random(1800, 3200)
+                            SendEvent "{w down}"
+
+                            ; Optional strafe key for dynamic diagonal pathing (35% chance)
+                            strafeKey := (Random(1, 100) <= 35) ? (Random(0, 1) ? "d" : "a") : ""
+                            if (strafeKey != "")
+                                SendEvent "{" strafeKey " down}"
+
+                            ; Smooth camera heading adjustment while in motion (45° to 90° turn)
+                            steerDx := Random(1200, 2400) * (Random(0, 1) ? 1 : -1)
+                            steerDy := Random(-60, 60)
+                            SmoothMouseMoveRel(steerDx, steerDy, Random(500, 800))
+
+                            ; 40% chance of a jump or sprint hop mid-stride
+                            if (Random(1, 100) <= 40) {
+                                Sleep Random(250, 450)
+                                SendEvent "{Space}"
+                            }
+
+                            ; 25% chance of a pickaxe strike while walking
+                            if (Random(1, 100) <= 25) {
+                                Sleep Random(150, 300)
+                                Click "Left"
+                            }
+
+                            ; Complete stride duration
+                            Sleep Random(500, 850)
+                            SendEvent "{w up}"
+                            if (strafeKey != "")
+                                SendEvent "{" strafeKey " up}"
+
+                            ; Short natural hesitation after stride (350-700ms)
+                            nextPatrolActionTick := A_TickCount + Random(350, 700)
+
+                        } else if (actionRoll <= 80) {
+                            ; 2. Wide Re-orientation & Sector Turn (30% chance): large 90° to 180° camera rotation + reposition step
+                            turnDx := Random(2500, 4500) * (Random(0, 1) ? 1 : -1)
+                            turnDy := Random(-80, 80)
+                            SmoothMouseMoveRel(turnDx, turnDy, Random(500, 800))
+
+                            ; Step forward or strafe in the new direction for 1200-2200ms
+                            dirKey := (Random(1, 100) <= 70) ? "w" : (Random(0, 1) ? "d" : "a")
+                            SendEvent "{" dirKey " down}"
+                            Sleep Random(1200, 2200)
+                            SendEvent "{" dirKey " up}"
+
+                            ; 30% chance to swing pickaxe
+                            if (Random(1, 100) <= 30) {
+                                Sleep 150
+                                Click "Left"
+                            }
+
+                            nextPatrolActionTick := A_TickCount + Random(400, 800)
+
+                        } else if (actionRoll <= 92) {
+                            ; 3. Lateral Strafe & Perimeter Check (12% chance): strafes left or right while scanning opposite horizon
+                            strafeDir := Random(0, 1) ? "d" : "a"
+                            oppDir := (strafeDir = "d") ? -1 : 1
+                            SendEvent "{" strafeDir " down}"
+
+                            ; Opposing camera sweep for authentic human tactical strafing
+                            SmoothMouseMoveRel(Random(1800, 3200) * oppDir, Random(-50, 50), Random(600, 900))
+                            Sleep Random(500, 900)
+                            SendEvent "{" strafeDir " up}"
+
+                            nextPatrolActionTick := A_TickCount + Random(350, 650)
+
+                        } else {
+                            ; 4. Lookout Observation Scan (8% chance): crouch or jump + horizontal panoramic head turn
+                            if (Random(0, 1)) {
+                                SendEvent "{Ctrl}"
+                                Sleep Random(300, 500)
+                                SmoothMouseMoveRel(Random(2200, 3800) * (Random(0, 1) ? 1 : -1), 0, 650)
+                                Sleep Random(300, 500)
+                                SendEvent "{Ctrl}"
+                            } else {
+                                SendEvent "{Space}"
+                                SmoothMouseMoveRel(Random(1800, 3200) * (Random(0, 1) ? 1 : -1), Random(-60, 60), 500)
+                            }
+                            nextPatrolActionTick := A_TickCount + Random(400, 750)
+                        }
+                    }
+                }
+            } else {
+                ; If user switched away from Fortnite, release any held movement keys
+                if (isGliderKeyDown || afkSubPhase = "ground_patrol" || afkSubPhase = "descending") {
+                    SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+                    isGliderKeyDown := false
                 }
             }
         }
@@ -1405,8 +1676,11 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false) {
             ToolTip "⚡ Fortnite Queue Bot acting in 3s... (cursor will be restored)"
         }
 
-        Sleep 200
+        Sleep 150
     }
+
+    if isAfkActive && WinExist(fnExe)
+        SendEvent "{w up}{a up}{s up}{d up}{Space up}"
     ToolTip
     return true
 }
@@ -1469,9 +1743,252 @@ CheckTeammatesPresent() {
         ; 2. Search for green health bar pixels (#74D64D with 35 variation)
         if PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x74D64D, 35)
             return true
+
+        ; 3. Cyan Reboot Card or DBNO/strikethrough (player is eliminated or knocked, but STILL in match)
+        if PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x4F95C9, 35) || PixelSearch(&fx, &fy, nx1, ny1, nx2, ny2, 0xD94C3A, 35) || PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0xDC2626, 35)
+            return true
     }
 
     return false
+}
+
+; ----------------------------------------------------------
+; Battle Bus Presence Visual Detector
+; Scans the dedicated box to the left of minimap for the distinct mint green skydiver icon (#65F6A0)
+; Validates a 9x9 cluster of matching mint pixels to completely prevent false positives from grass/sky
+; ----------------------------------------------------------
+DetectBusActive() {
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return false
+
+    try {
+        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
+            return false
+    }
+
+    ox := 0, oy := 0, fw := 0, fh := 0
+    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
+        return false
+
+    ; Tightly bounded box specifically around the Battle Bus skydiver icon (to the left of minimap)
+    ; In 2560x1440, the 45x45 solid green square is at X: 2115..2160, Y: 198..243
+    bx1 := ox + Round(fw * 0.805)
+    by1 := oy + Round(fh * 0.120)
+    bx2 := ox + Round(fw * 0.865)
+    by2 := oy + Round(fh * 0.190)
+
+    CoordMode "Pixel", "Screen"
+
+    ; The green skydiver square has solid mint color 0x65F6A0 (RGB: 101, 246, 160)
+    if PixelSearch(&fx, &fy, bx1, by1, bx2, by2, 0x65F6A0, 20) {
+        ; Verify that this is a solid square cluster (at least 12 matching points in a 9x9 sample grid)
+        step := Max(1, Round(fw / 1920.0))
+        clusterCount := 0
+        Loop 9 {
+            dy := (A_Index - 5) * step
+            Loop 9 {
+                dx := (A_Index - 5) * step
+                col := PixelGetColor(fx + dx, fy + dy)
+                r := (col >> 16) & 0xFF
+                g := (col >> 8) & 0xFF
+                b := col & 0xFF
+                ; Mint neon green signature: high green, moderate blue > red, large green contrast
+                if (g >= 215 && r >= 65 && r <= 135 && b >= 130 && b <= 190 && (g - r >= 80) && (b > r)) {
+                    clusterCount++
+                }
+            }
+        }
+        if (clusterCount >= 12)
+            return true
+    }
+
+    return false
+}
+
+; ----------------------------------------------------------
+; Spectator Eye Visual Detector
+; Scans bottom-left area specifically below the player health bar for the white spectator eye icon
+; Uses multi-point cluster verification to completely avoid false positives on health bar numbers or background
+; ----------------------------------------------------------
+DetectSpectatorEye() {
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return false
+
+    try {
+        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
+            return false
+    }
+
+    ox := 0, oy := 0, fw := 0, fh := 0
+    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
+        return false
+
+    ; Strictly below the health/shield bar (health bar ends at ~0.944*fh, eye is at 0.962..0.982*fh)
+    ex1 := ox + Round(fw * 0.018)
+    ex2 := ox + Round(fw * 0.052)
+    ey1 := oy + Round(fh * 0.958)
+    ey2 := oy + Round(fh * 0.984)
+
+    CoordMode "Pixel", "Screen"
+    ; 1. Search for bright white pixel (tolerance 25)
+    if PixelSearch(&fx, &fy, ex1, ey1, ex2, ey2, 0xFFFFFF, 25) {
+        ; 2. Verify that this is a real glyph cluster (at least 5 white pixels in a 7x7 grid)
+        step := Max(1, Round(fw / 1920.0))
+        whiteCount := 0
+        Loop 7 {
+            dy := (A_Index - 4) * step
+            Loop 7 {
+                dx := (A_Index - 4) * step
+                col := PixelGetColor(fx + dx, fy + dy)
+                r := (col >> 16) & 0xFF
+                g := (col >> 8) & 0xFF
+                b := col & 0xFF
+                if (r >= 210 && g >= 210 && b >= 200) {
+                    whiteCount++
+                }
+            }
+        }
+        if (whiteCount >= 5)
+            return true
+    }
+
+    return false
+}
+
+; ----------------------------------------------------------
+; Teammate Status Visual Tracker (Alive vs Downed vs Confirmed Dead)
+; Distinguishes:
+;  - Alive: white name text (#FFFFFF) and green health bar (#74D64D)
+;  - Downed (DBNO): red bleed-out bar (#DC2626/#EF4444) without reboot card (still alive)
+;  - Dead State 1: Cyan Reboot Card (#4F95C9) with green health gone
+;  - Dead State 2: Red Strikethrough (#D94C3A) with green health gone
+; ----------------------------------------------------------
+CheckTeammatesStatus(&teammateDeadConfirmed, &initialCaptured, initialSlots) {
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return
+
+    try {
+        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
+            return
+    }
+
+    ox := 0, oy := 0, fw := 0, fh := 0
+    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
+        return
+
+    scaleX := fw / 1920.0
+    scaleY := fh / 1080.0
+
+    slotNamesY := [748, 804, 860]
+    slotHealthY := [776, 832, 888]
+    baseX := 75
+    nameBoxW := 160
+    nameBoxH := 24
+    healthBoxW := 160
+    healthBoxH := 18
+
+    CoordMode "Pixel", "Screen"
+
+    ; Capture which slots are populated during first checks
+    if (!initialCaptured) {
+        anyActive := false
+        for i in [1, 2, 3] {
+            ny := slotNamesY[i]
+            hy := slotHealthY[i]
+            nx1 := ox + Round(baseX * scaleX), ny1 := oy + Round(ny * scaleY)
+            nx2 := ox + Round((baseX + nameBoxW) * scaleX), ny2 := oy + Round((ny + nameBoxH) * scaleY)
+            hx1 := ox + Round(baseX * scaleX), hy1 := oy + Round(hy * scaleY)
+            hx2 := ox + Round((baseX + healthBoxW) * scaleX), hy2 := oy + Round((hy + healthBoxH) * scaleY)
+
+            if (PixelSearch(&fx, &fy, nx1, ny1, nx2, ny2, 0xFFFFFF, 45) || PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x74D64D, 35)) {
+                initialSlots[i] := true
+                anyActive := true
+            }
+        }
+        if (anyActive)
+            initialCaptured := true
+    }
+
+    ; If we have tracked initial active slots, check if ANY of them is confirmed dead
+    if (initialCaptured) {
+        for i in [1, 2, 3] {
+            if (!initialSlots[i])
+                continue
+
+            ny := slotNamesY[i]
+            hy := slotHealthY[i]
+            nx1 := ox + Round(baseX * scaleX), ny1 := oy + Round(ny * scaleY)
+            nx2 := ox + Round((baseX + nameBoxW) * scaleX), ny2 := oy + Round((ny + nameBoxH) * scaleY)
+            hx1 := ox + Round(baseX * scaleX), hy1 := oy + Round(hy * scaleY)
+            hx2 := ox + Round((baseX + healthBoxW) * scaleX), hy2 := oy + Round((hy + healthBoxH) * scaleY)
+
+            ; 1. Green health bar -> Alive
+            hasGreen := PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x74D64D, 35)
+            if (hasGreen)
+                continue
+
+            ; 2. Red DBNO bar -> Knocked down, still alive (cannot spectate yet)
+            hasDbno := PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0xDC2626, 35) || PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0xEF4444, 35)
+            if (hasDbno)
+                continue
+
+            ; 3. Cyan Reboot Card (#4F95C9) or Red Strikethrough (#D94C3A) -> Confirmed DEAD
+            hasReboot := PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x4F95C9, 35)
+            hasElim := PixelSearch(&fx, &fy, nx1, ny1, nx2, ny2, 0xD94C3A, 35)
+
+            if (hasReboot || hasElim) {
+                teammateDeadConfirmed := true
+                return
+            }
+        }
+    }
+}
+
+; ----------------------------------------------------------
+; Smooth Natural Camera Panning (Relative Raw Input)
+; Emulates realistic minimum-jerk human hand trajectories
+; ----------------------------------------------------------
+SmoothMouseMoveRel(totalDx, totalDy, durationMs := 400) {
+    if !WinActive("ahk_exe FortniteClient-Win64-Shipping.exe")
+        return
+
+    ; Enable 1ms multimedia timer resolution so Windows sleep steps are precise and fluid
+    DllCall("winmm\timeBeginPeriod", "UInt", 1)
+    try {
+        stepMs := 15
+        steps := Max(1, Floor(durationMs / stepMs))
+        prevX := 0
+        prevY := 0
+        pi := 3.141592653589793
+
+        Loop steps {
+            if !WinActive("ahk_exe FortniteClient-Win64-Shipping.exe")
+                break
+
+            ; Sinusoidal ease-in ease-out factor: 0.5 * (1 - cos(pi * t))
+            t := A_Index / steps
+            factor := 0.5 * (1 - Cos(pi * t))
+            curX := Round(totalDx * factor)
+            curY := Round(totalDy * factor)
+            stepDx := curX - prevX
+            stepDy := curY - prevY
+            prevX := curX
+            prevY := curY
+
+            if (stepDx != 0 || stepDy != 0) {
+                DllCall("mouse_event", "UInt", 0x0001, "Int", stepDx, "Int", stepDy, "UInt", 0, "UPtr", 0)
+            }
+            Sleep stepMs
+        }
+    } finally {
+        DllCall("winmm\timeEndPeriod", "UInt", 1)
+    }
 }
 
 ClickAt(pos) {
@@ -1490,7 +2007,7 @@ UpdateUI(*) {
     global running, phase, phaseTick, gameStartTick, InGameTime, LoadTime, LobbyTime, rounds, totalRounds
     global StatusStripe, StatusDot, StatusText, PhaseText, TimerText, GameValue, LobbyValue, RoundsValue
     global SessionTimeValue, TotalRoundsValue, TotalRuntimeValue
-    global StartBtn, HomeHint, startHotkey, hStatusRed, hStatusGreen, HomeMultitaskTag, smartRestore, squadAutoLeave
+    global StartBtn, HomeHint, startHotkey, hStatusRed, hStatusGreen, HomeMultitaskTag, smartRestore, squadAutoLeave, antiAfk
     global initTotalRuntimeSec, sessionActiveSec, activeStartTick, REG_SETTINGS
 
     static prevRunning := -1
@@ -1505,6 +2022,7 @@ UpdateUI(*) {
     static prevHotkey := ""
     static prevSmart := -1
     static prevSquad := -1
+    static prevAntiAfk := -1
     static lastPersistTick := 0
 
     ; Calculate active execution time (only accumulates when Auto Queue is active)
@@ -1602,23 +2120,14 @@ UpdateUI(*) {
         HomeHint.Text := "[ " StrUpper(startHotkey) " ]  START / STOP   •   [ F7 ]  BYPASS   •   [ F9 ]  COPY COORDS   •   [ F10 ]  EXIT"
     }
 
-    ; Smart Multitasking & Squad Auto-Leave tag on dashboard
-    if (smartRestore != prevSmart || squadAutoLeave != prevSquad) {
+    ; Smart Multitasking, Squad Auto-Leave & Anti-AFK tag on dashboard
+    if (smartRestore != prevSmart || squadAutoLeave != prevSquad || antiAfk != prevAntiAfk) {
         prevSmart := smartRestore
         prevSquad := squadAutoLeave
-        if (smartRestore && squadAutoLeave) {
-            HomeMultitaskTag.Text := "⚡ SMART MULTITASKING: ON   •   🛡 SQUAD AUTO-LEAVE: ON"
-            HomeMultitaskTag.SetFont("c10B981")
-        } else if smartRestore {
-            HomeMultitaskTag.Text := "⚡ SMART MULTITASKING: ENABLED   •   🛡 SQUAD CHECK: OFF"
-            HomeMultitaskTag.SetFont("c10B981")
-        } else if squadAutoLeave {
-            HomeMultitaskTag.Text := "⚡ SMART MULTITASKING: OFF   •   🛡 SQUAD AUTO-LEAVE: ENABLED"
-            HomeMultitaskTag.SetFont("c10B981")
-        } else {
-            HomeMultitaskTag.Text := "⚡ SMART MULTITASKING: DISABLED   •   🛡 SQUAD CHECK: DISABLED"
-            HomeMultitaskTag.SetFont("c8E9AA8")
-        }
+        prevAntiAfk := antiAfk
+        tagText := "⚡ SMART: " (smartRestore ? "ON" : "OFF") "   •   🛡 SQUAD: " (squadAutoLeave ? "ON" : "OFF") "   •   🎮 ANTI-AFK: " (antiAfk ? "ON" : "OFF")
+        HomeMultitaskTag.Text := tagText
+        HomeMultitaskTag.SetFont(smartRestore || squadAutoLeave || antiAfk ? "c10B981" : "c8E9AA8")
     }
 }
 

@@ -1,11 +1,11 @@
 # Fortnite Queue Bot 🎮
 
-[![Version](https://img.shields.io/badge/version-4.2-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
+[![Version](https://img.shields.io/badge/version-5.0-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue.svg)](https://www.microsoft.com/windows)
 [![Language](https://img.shields.io/badge/language-AutoHotkey%20v2-334455.svg)](https://www.autohotkey.com/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-An automated matchmaking and queue cycle manager for **Fortnite**, built with **AutoHotkey v2**. Designed for **AFK event & pirate token farming** and early-game chest looting loops, featuring a native **Windows 11 Fluent UI**, **Squad Auto-Leave** abandon detection, **Smart Multitasking** background support, **Resolution Presets**, and **Full Multi-Monitor Auto-Detection**.
+An automated matchmaking and queue cycle manager for **Fortnite**, built with **AutoHotkey v2**. Designed for **AFK event & pirate token farming** and early-game chest looting loops, featuring a native **Windows 11 Fluent UI**, **Human-like Anti-AFK Simulation**, **Rigorous Spectator Escape Detection**, **Squad Auto-Leave** abandon detection, **Smart Multitasking** background support, **Resolution Presets**, and **Full Multi-Monitor Auto-Detection**.
 
 ---
 
@@ -19,6 +19,8 @@ An automated matchmaking and queue cycle manager for **Fortnite**, built with **
 
 ## 🌟 Key Features
 
+- **Human-like Anti-AFK Simulation**: Emulates authentic player behavior during active matches to prevent looking idle on team minimaps. Features automated Battle Bus departure via 9x9 cluster skydiver detection, a 30-second steep dive descent toward the terrain with automatic horizon re-leveling, and localized high-activity ground patrols (continuous WASD movement, smooth 360° sinusoidal camera sweeps with 1ms timer precision, directional strafes, crouch toggles, jumping, and pickaxe swings).
+- **Rigorous Spectator Escape Detection**: Tracks teammate status in the squad HUD (detecting alive, knocked-down DBNO, reboot cards, and eliminated strikethroughs). When an eliminated teammate begins actively spectating you (verified via an isolated sub-health-bar widget with 7x7 cluster checks and a 2-check debounce streak), the bot immediately triggers the match bypass, leaves the match, and automatically re-queues.
 - **Lifetime & Session Statistics**: Displays live session metrics (match duration, lobby delay, session rounds, current session uptime) as well as persistent lifetime statistics (total completed rounds across all sessions, cumulative program execution time) directly on the dashboard.
 - **Squad Auto-Leave (Team Abandon Detection)**: Uses intelligent screen pixel detection to monitor the squad list. If all teammates abandon the match (or if you are left alone in the squad), the bot automatically aborts the match after the first 30 seconds and re-queues immediately without wasting time.
 - **Smart Multitasking Mode**: Brings Fortnite to the foreground only for 2–3 seconds to click, then instantly restores your previous active window and mouse position. Includes an optional 3-second audio pre-alert.
@@ -46,7 +48,7 @@ An automated matchmaking and queue cycle manager for **Fortnite**, built with **
 
 In the **SETTINGS** tab:
 - **Timings**: Set match duration (minutes to stay in game) and lobby delay (seconds before readying up).
-- **Multitasking & Squad Auto-Leave**: Enable Smart Mode (background PC use) or Squad Auto-Leave (auto-exit if teammates abandon), and toggle audio alerts.
+- **Automation, Anti-AFK & Safety Controls**: Enable Smart Mode (background PC use), Squad Auto-Leave (auto-exit if teammates abandon), Anti-AFK Simulation (human-like motion and spectator escape), and audio alerts.
 - **Resolution**: Click your monitor preset (`1080p`, `1440p`, `4K`, or `Auto-Detect`), or customize button coordinates manually.
 - Click **Save Settings** to persist your preferences.
 
