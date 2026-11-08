@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.0)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.1)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -83,6 +83,7 @@ selectedSquadAutoLeave := initSquadAutoLeave
 antiAfk := initAntiAfk
 selectedAntiAfk := initAntiAfk
 busJumpTick := 0
+matchEndTick := 0
 
 ; Theme Colors
 BG         := "0B0E14"   ; Midnight black background
@@ -176,7 +177,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.0", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.1", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(140, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1172,18 +1173,20 @@ HotkeyContext(*) {
 
 ToggleRunning(*) {
     global running, phase, phaseTick, gameStartTick, activeStartTick, sessionActiveSec, initTotalRuntimeSec, REG_SETTINGS
-    global matchInProgress, rounds, totalRounds, bypassMatch
+    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick
     bypassMatch := false
     running := !running
     if running {
         phase := "Starting queue..."
         phaseTick := A_TickCount
         gameStartTick := 0
+        matchEndTick := 0
         activeStartTick := A_TickCount
         SetTimer MainLoop, -10
     } else {
         phase := "Stopped"
         phaseTick := A_TickCount
+        matchEndTick := 0
         if (activeStartTick) {
             sessionActiveSec += Floor((A_TickCount - activeStartTick) / 1000)
             activeStartTick := 0
@@ -1273,7 +1276,7 @@ ForceWinActivate(hwnd) {
 
 MainLoop() {
     global running, PlayBtn, OptionsBtn, LeaveBtn, InGameTime, LoadTime, LobbyTime, rounds, totalRounds, REG_SETTINGS
-    global phase, phaseTick, gameStartTick, matchInProgress, bypassMatch
+    global phase, phaseTick, gameStartTick, matchInProgress, bypassMatch, matchEndTick
     while running {
         phase := "Searching for a match..."
         phaseTick := A_TickCount
@@ -1285,9 +1288,13 @@ MainLoop() {
         if !WaitPhase(LoadTime, "Match loading...")
             return
         gameStartTick := A_TickCount
+        matchEndTick := gameStartTick + InGameTime
         bypassMatch := false
-        if !WaitPhase(InGameTime, "In match", true, true, true)
+        if !WaitPhase(InGameTime, "In match", true, true, true) {
+            matchEndTick := 0
             return
+        }
+        matchEndTick := 0
         phase := "Leaving match..."
         phaseTick := A_TickCount
         UpdateUI()
@@ -1396,11 +1403,15 @@ DoLeaveAction() {
 }
 
 WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableAntiAfk := false) {
-    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick
+    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick
     phase := label
     phaseTick := A_TickCount
     UpdateUI()
     end := A_TickCount + ms
+    if (phase = "In match")
+        matchEndTick := end
+    else
+        matchEndTick := 0
     alertDone := false
     lastSquadCheckTick := 0
 
@@ -1427,6 +1438,9 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     lastTeamCheckTick := 0
     lastEyeCheckTick := 0
     spectatorEyeStreak := 0
+    lastSpectatorHudCheckTick := 0
+    isLocalSpectating := false
+    spectatorCappedCountdown := false
     fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
 
     while A_TickCount < end {
@@ -1434,12 +1448,14 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             if isAfkActive && WinExist(fnExe)
                 SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             ToolTip
+            matchEndTick := 0
             return false
         }
 
         ; Early loading exit: if Battle Bus is detected early during match loading screen
         if (phase = "Match loading..." && DetectBusActive()) {
             busJumpTick := A_TickCount + 19000
+            matchEndTick := 0
             return true
         }
 
@@ -1448,6 +1464,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             bypassMatch := false
             if isAfkActive && WinExist(fnExe)
                 SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+            matchEndTick := 0
             return true
         }
 
@@ -1465,8 +1482,52 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     SetTimer () => ToolTip(), -3000
                     if isAfkActive && WinExist(fnExe)
                         SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+                    matchEndTick := 0
                     return true ; Exit wait loop immediately to trigger DoLeaveAction()
                 }
+            }
+        }
+
+        ; ======================================================
+        ; Local Spectator Mode Monitoring (Eliminated & Spectating a Teammate)
+        ; Active ONLY once on the ground (cannot die or spectate while in the Battle Bus or diving)
+        ; ======================================================
+        isSafeForSpectatorCheck := (isAfkActive ? (afkSubPhase = "ground_patrol") : (gameStartTick && (A_TickCount - gameStartTick >= 45000)))
+        if (phase = "In match" && isSafeForSpectatorCheck && (A_TickCount - lastSpectatorHudCheckTick >= 300)) {
+            lastSpectatorHudCheckTick := A_TickCount
+            wasSpectating := isLocalSpectating
+
+            if DetectSpectatorHUD() {
+                isLocalSpectating := true
+                spectatorEyeStreak := 0
+
+                if (!wasSpectating) {
+                    ; Just died and became spectator: immediately release held movement keys
+                    if isAfkActive && WinExist(fnExe)
+                        SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+                    isGliderKeyDown := false
+
+                    ; Cap remaining match countdown to 2 minutes if greater than 2m
+                    remMs := end - A_TickCount
+                    if (remMs > 120000) {
+                        end := A_TickCount + 120000
+                        matchEndTick := end
+                        spectatorCappedCountdown := true
+                        ToolTip "👀 Spectator mode detected! Inputs paused, countdown reduced to 2m"
+                    } else {
+                        ToolTip "👀 Spectator mode detected! Inputs paused (" Max(0, Ceil(remMs / 1000)) "s remaining)"
+                    }
+                    SetTimer () => ToolTip(), -3500
+                }
+            } else if (wasSpectating) {
+                ; Rebooted / Revived: automatically resume Anti-AFK simulation
+                isLocalSpectating := false
+                if (isAfkActive) {
+                    afkSubPhase := "ground_patrol"
+                    nextPatrolActionTick := A_TickCount + 500
+                }
+                ToolTip "✨ Rebooted! Resuming Anti-AFK simulation..."
+                SetTimer () => ToolTip(), -3000
             }
         }
 
@@ -1481,29 +1542,40 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             }
 
             ; 2. Spectator Eye Detection (requires teammateDeadConfirmed == true AND confirmed over 2 checks)
-            if (teammateDeadConfirmed && (A_TickCount - lastEyeCheckTick >= 350)) {
+            ; STRICTLY INHIBITED if WE are in spectator mode (the eye indicates WE are watching our teammate)
+            if (isLocalSpectating || DetectSpectatorHUD()) {
+                isLocalSpectating := true
+                spectatorEyeStreak := 0
+            } else if (teammateDeadConfirmed && (A_TickCount - lastEyeCheckTick >= 350)) {
                 lastEyeCheckTick := A_TickCount
                 if DetectSpectatorEye() {
-                    spectatorEyeStreak++
-                    if (spectatorEyeStreak >= 2) {
-                        phase := "Spectator detected! Leaving match..."
-                        phaseTick := A_TickCount
-                        UpdateUI()
-                        if audioAlert
-                            SoundBeep 1200, 250
-                        ToolTip "👀 Teammate spectating! Leaving match to protect AFK..."
-                        SetTimer () => ToolTip(), -3000
-                        if WinExist(fnExe)
-                            SendEvent "{w up}{a up}{s up}{d up}{Space up}"
-                        return true ; Breaks out of WaitPhase and triggers DoLeaveAction()!
+                    ; Instant double-check: verify we did not enter spectator mode in this exact frame
+                    if DetectSpectatorHUD() {
+                        isLocalSpectating := true
+                        spectatorEyeStreak := 0
+                    } else {
+                        spectatorEyeStreak++
+                        if (spectatorEyeStreak >= 2) {
+                            phase := "Spectator detected! Leaving match..."
+                            phaseTick := A_TickCount
+                            UpdateUI()
+                            if audioAlert
+                                SoundBeep 1200, 250
+                            ToolTip "👀 Teammate spectating! Leaving match to protect AFK..."
+                            SetTimer () => ToolTip(), -3000
+                            if WinExist(fnExe)
+                                SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+                            matchEndTick := 0
+                            return true ; Breaks out of WaitPhase and triggers DoLeaveAction()!
+                        }
                     }
                 } else {
                     spectatorEyeStreak := 0
                 }
             }
 
-            ; 3. In-Game Movement Simulation (executed ONLY when Fortnite window is active)
-            if WinActive(fnExe) {
+            ; 3. In-Game Movement Simulation (executed ONLY when Fortnite window is active and NOT spectating)
+            if (!isLocalSpectating && WinActive(fnExe)) {
                 if (afkSubPhase = "bus_waiting") {
                     ; Scan for green bus icon
                     if (!busFoundTick && DetectBusActive()) {
@@ -1682,6 +1754,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     if isAfkActive && WinExist(fnExe)
         SendEvent "{w up}{a up}{s up}{d up}{Space up}"
     ToolTip
+    matchEndTick := 0
     return true
 }
 
@@ -1860,6 +1933,89 @@ DetectSpectatorEye() {
 }
 
 ; ----------------------------------------------------------
+; Local Spectator Mode Visual Detector
+; Detects when the local player is eliminated and currently spectating a teammate
+; Requires BOTH:
+;  1. Spectated teammate name in distinct lime-yellow font (RGB: ~220, 225, 45 / 0xDFE02B) in top center (X: 0.44..0.56, Y: 0.050..0.092)
+;  2. AND white "SPECTATING" banner (RGB: ~255, 255, 255 / 0xFFFFFF) directly above it (X: 0.44..0.56, Y: 0.018..0.050)
+; Completely immune to false positives from terrain, grass, trees, sunset, compass, teammate world tags, or normal alive gameplay
+; ----------------------------------------------------------
+DetectSpectatorHUD() {
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return false
+
+    try {
+        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
+            return false
+    }
+
+    ox := 0, oy := 0, fw := 0, fh := 0
+    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
+        return false
+
+    CoordMode "Pixel", "Screen"
+    step := Max(1, Round(fw / 1920.0))
+
+    ; Mandatory Step 1: Scan for the spectated teammate's lime-yellow name at top center (X: 0.44..0.56, Y: 0.050..0.092)
+    yx1 := ox + Round(fw * 0.44)
+    yx2 := ox + Round(fw * 0.56)
+    yy1 := oy + Round(fh * 0.050)
+    yy2 := oy + Round(fh * 0.092)
+
+    hasYellowName := false
+    if PixelSearch(&fx, &fy, yx1, yy1, yx2, yy2, 0xDFE02B, 35) {
+        yellowCluster := 0
+        Loop 7 {
+            dy := (A_Index - 4) * step
+            Loop 7 {
+                dx := (A_Index - 4) * step
+                col := PixelGetColor(fx + dx, fy + dy)
+                r := (col >> 16) & 0xFF
+                g := (col >> 8) & 0xFF
+                b := col & 0xFF
+                ; Lime-yellow signature: vibrant green and red, low blue, green noticeably higher than blue
+                if (r >= 170 && g >= 160 && b <= 95 && (g - b >= 65) && Abs(r - g) <= 40)
+                    yellowCluster++
+            }
+        }
+        if (yellowCluster >= 8)
+            hasYellowName := true
+    }
+
+    ; If there is no lime-yellow teammate name at the top center, it cannot be spectator mode
+    if !hasYellowName
+        return false
+
+    ; Mandatory Step 2: Verify presence of the white "SPECTATING" banner directly above the yellow name (X: 0.44..0.56, Y: 0.018..0.050)
+    sx1 := ox + Round(fw * 0.44)
+    sx2 := ox + Round(fw * 0.56)
+    sy1 := oy + Round(fh * 0.018)
+    sy2 := oy + Round(fh * 0.050)
+
+    if PixelSearch(&sfx, &sfy, sx1, sy1, sx2, sy2, 0xFFFFFF, 25) {
+        whiteCluster := 0
+        Loop 7 {
+            dy := (A_Index - 4) * step
+            Loop 7 {
+                dx := (A_Index - 4) * step
+                col := PixelGetColor(sfx + dx, sfy + dy)
+                r := (col >> 16) & 0xFF
+                g := (col >> 8) & 0xFF
+                b := col & 0xFF
+                if (r >= 210 && g >= 210 && b >= 210)
+                    whiteCluster++
+            }
+        }
+        if (whiteCluster >= 8)
+            return true
+    }
+
+    return false
+}
+
+; ----------------------------------------------------------
 ; Teammate Status Visual Tracker (Alive vs Downed vs Confirmed Dead)
 ; Distinguishes:
 ;  - Alive: white name text (#FFFFFF) and green health bar (#74D64D)
@@ -2004,7 +2160,7 @@ ClickAt(pos) {
 
 ; High-performance anti-flicker UI updater
 UpdateUI(*) {
-    global running, phase, phaseTick, gameStartTick, InGameTime, LoadTime, LobbyTime, rounds, totalRounds
+    global running, phase, phaseTick, gameStartTick, InGameTime, LoadTime, LobbyTime, rounds, totalRounds, matchEndTick
     global StatusStripe, StatusDot, StatusText, PhaseText, TimerText, GameValue, LobbyValue, RoundsValue
     global SessionTimeValue, TotalRoundsValue, TotalRuntimeValue
     global StartBtn, HomeHint, startHotkey, hStatusRed, hStatusGreen, HomeMultitaskTag, smartRestore, squadAutoLeave, antiAfk
@@ -2064,7 +2220,9 @@ UpdateUI(*) {
     ; Countdown timer text
     if running {
         remaining := 0
-        if phase = "In match" && gameStartTick
+        if phase = "In match" && matchEndTick
+            remaining := Max(0, matchEndTick - A_TickCount)
+        else if phase = "In match" && gameStartTick
             remaining := Max(0, InGameTime - (A_TickCount - gameStartTick))
         else if phase = "Lobby cooldown"
             remaining := Max(0, LobbyTime - (A_TickCount - phaseTick))

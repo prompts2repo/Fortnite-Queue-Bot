@@ -1,6 +1,6 @@
 # Fortnite Queue Bot 🎮
 
-[![Version](https://img.shields.io/badge/version-5.0-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
+[![Version](https://img.shields.io/badge/version-5.1-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue.svg)](https://www.microsoft.com/windows)
 [![Language](https://img.shields.io/badge/language-AutoHotkey%20v2-334455.svg)](https://www.autohotkey.com/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -20,7 +20,7 @@ An automated matchmaking and queue cycle manager for **Fortnite**, built with **
 ## 🌟 Key Features
 
 - **Human-like Anti-AFK Simulation**: Emulates authentic player behavior during active matches to prevent looking idle on team minimaps. Features automated Battle Bus departure via 9x9 cluster skydiver detection, a 30-second steep dive descent toward the terrain with automatic horizon re-leveling, and localized high-activity ground patrols (continuous WASD movement, smooth 360° sinusoidal camera sweeps with 1ms timer precision, directional strafes, crouch toggles, jumping, and pickaxe swings).
-- **Rigorous Spectator Escape Detection**: Tracks teammate status in the squad HUD (detecting alive, knocked-down DBNO, reboot cards, and eliminated strikethroughs). When an eliminated teammate begins actively spectating you (verified via an isolated sub-health-bar widget with 7x7 cluster checks and a 2-check debounce streak), the bot immediately triggers the match bypass, leaves the match, and automatically re-queues.
+- **Rigorous Spectator Escape & Dead Protection Engine**: Tracks teammate status in the squad HUD (detecting alive, knocked-down DBNO, reboot cards, and eliminated strikethroughs). When an eliminated teammate begins actively spectating you while you are alive, the bot immediately triggers the match bypass, leaves the match, and automatically re-queues. If YOU are eliminated and enter spectator mode watching a teammate, the bot intelligently detects the top-center spectator HUD, prevents false escapes, pauses simulated Anti-AFK inputs to avoid unintended camera spins or teammate cycling, automatically clamps the match countdown to 2 minutes, and seamlessly resumes Anti-AFK motion if rebooted.
 - **Lifetime & Session Statistics**: Displays live session metrics (match duration, lobby delay, session rounds, current session uptime) as well as persistent lifetime statistics (total completed rounds across all sessions, cumulative program execution time) directly on the dashboard.
 - **Squad Auto-Leave (Team Abandon Detection)**: Uses intelligent screen pixel detection to monitor the squad list. If all teammates abandon the match (or if you are left alone in the squad), the bot automatically aborts the match after the first 30 seconds and re-queues immediately without wasting time.
 - **Smart Multitasking Mode**: Brings Fortnite to the foreground only for 2–3 seconds to click, then instantly restores your previous active window and mouse position. Includes an optional 3-second audio pre-alert.
