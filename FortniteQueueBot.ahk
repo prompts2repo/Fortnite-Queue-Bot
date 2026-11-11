@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.5)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.6)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -84,6 +84,7 @@ antiAfk := initAntiAfk
 selectedAntiAfk := initAntiAfk
 busJumpTick := 0
 matchEndTick := 0
+afkStatusText := ""
 
 ; Theme Colors
 BG         := "0B0E14"   ; Midnight black background
@@ -177,7 +178,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.5", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.6", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(140, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1173,7 +1174,7 @@ HotkeyContext(*) {
 
 ToggleRunning(*) {
     global running, phase, phaseTick, gameStartTick, activeStartTick, sessionActiveSec, initTotalRuntimeSec, REG_SETTINGS
-    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick
+    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText
     bypassMatch := false
     running := !running
     if running {
@@ -1181,12 +1182,14 @@ ToggleRunning(*) {
         phaseTick := A_TickCount
         gameStartTick := 0
         matchEndTick := 0
+        afkStatusText := ""
         activeStartTick := A_TickCount
         SetTimer MainLoop, -10
     } else {
         phase := "Stopped"
         phaseTick := A_TickCount
         matchEndTick := 0
+        afkStatusText := ""
         if (activeStartTick) {
             sessionActiveSec += Floor((A_TickCount - activeStartTick) / 1000)
             activeStartTick := 0
@@ -1407,7 +1410,7 @@ DoLeaveAction() {
 }
 
 WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableAntiAfk := false) {
-    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick
+    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText
     phase := label
     phaseTick := A_TickCount
     UpdateUI()
@@ -1450,6 +1453,11 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     isLocalSpectating := false
     hasDiedInMatch := false
     spectatorCappedCountdown := false
+    isLocalKnocked := false
+    knockedStreak := 0
+    knockedTick := 0
+    reviveStreak := 0
+    lastKnockedCheckTick := 0
     fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
 
     while A_TickCount < end {
@@ -1458,6 +1466,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             ToolTip
             matchEndTick := 0
+            afkStatusText := ""
             return false
         }
 
@@ -1465,6 +1474,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
         if (phase = "Match loading..." && DetectBusActive()) {
             busJumpTick := A_TickCount + 13000
             matchEndTick := 0
+            afkStatusText := ""
             return true
         }
 
@@ -1474,6 +1484,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             if isAfkActive && WinExist(fnExe)
                 SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             matchEndTick := 0
+            afkStatusText := ""
             return true
         }
 
@@ -1492,7 +1503,58 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     if isAfkActive && WinExist(fnExe)
                         SendEvent "{w up}{a up}{s up}{d up}{Space up}"
                     matchEndTick := 0
+                    afkStatusText := ""
                     return true ; Exit wait loop immediately to trigger DoLeaveAction()
+                }
+            }
+        }
+
+        ; ======================================================
+        ; Local Knocked Down (DBNO) & Revive Monitoring
+        ; Detects when the local player's health bar turns red (knocked down / DBNO)
+        ; Also tracks genuine teammate revives (health returns to green while not spectating)
+        ; ======================================================
+        isSafeForKnockCheck := (isAfkActive ? (afkSubPhase = "ground_patrol") : (gameStartTick && (A_TickCount - gameStartTick >= 45000)))
+        if (phase = "In match" && isSafeForKnockCheck && (A_TickCount - lastKnockedCheckTick >= 100)) {
+            lastKnockedCheckTick := A_TickCount
+            if (!isLocalSpectating) {
+                if DetectLocalPlayerKnocked() {
+                    reviveStreak := 0
+                    knockedStreak++
+                    if (knockedStreak >= 2 && !isLocalKnocked) {
+                        isLocalKnocked := true
+                        hasDiedInMatch := true
+                        knockedTick := A_TickCount
+                        spectatorEyeStreak := 0
+                        nextPatrolActionTick := A_TickCount + 999999
+                        if isAfkActive && WinExist(fnExe)
+                            SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+                        isGliderKeyDown := false
+                        ToolTip "⚠️ Knocked down (DBNO)! Protecting AFK status..."
+                        SetTimer () => ToolTip(), -3000
+                    }
+                } else {
+                    knockedStreak := 0
+                    if (isLocalKnocked) {
+                        ; Revive detection: requires at least 3.5s elapsed, green health bar restored,
+                        ; no red DBNO bar, and no spectator HUD for 3 consecutive checks (~1s)
+                        if (knockedTick && (A_TickCount - knockedTick >= 3500) && DetectLocalPlayerAlive() && !DetectSpectatorHUD()) {
+                            reviveStreak++
+                            if (reviveStreak >= 3) {
+                                isLocalKnocked := false
+                                hasDiedInMatch := false
+                                reviveStreak := 0
+                                if (isAfkActive) {
+                                    afkSubPhase := "ground_patrol"
+                                    nextPatrolActionTick := A_TickCount + 1000
+                                }
+                                ToolTip "✨ Revived by teammate! Resuming Anti-AFK simulation..."
+                                SetTimer () => ToolTip(), -3000
+                            }
+                        } else {
+                            reviveStreak := 0
+                        }
+                    }
                 }
             }
         }
@@ -1511,6 +1573,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 spectatorLostStreak := 0
                 if (spectatorHudStreak >= 2) {
                     isLocalSpectating := true
+                    isLocalKnocked := false
                     hasDiedInMatch := true
                     spectatorEyeStreak := 0
 
@@ -1537,9 +1600,9 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 spectatorHudStreak := 0
                 if (wasSpectating) {
                     ; High hysteresis: require at least 15 consecutive checks (~4.5s) with NO spectator HUD
-                    ; AND verified presence of the local player's green health bar to confirm a genuine reboot
+                    ; to confirm a genuine reboot
                     spectatorLostStreak++
-                    if (spectatorLostStreak >= 15 && DetectLocalPlayerAlive()) {
+                    if (spectatorLostStreak >= 15 && !DetectSpectatorHUD()) {
                         isLocalSpectating := false
                         hasDiedInMatch := false
                         spectatorLostStreak := 0
@@ -1555,6 +1618,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
         } else if (!isSafeForSpectatorCheck) {
             ; Enforce that local spectating is strictly impossible before touching down on the island
             isLocalSpectating := false
+            isLocalKnocked := false
             hasDiedInMatch := false
             spectatorHudStreak := 0
             spectatorLostStreak := 0
@@ -1571,9 +1635,9 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             }
 
             ; 2. Spectator Eye Detection (requires teammateDeadConfirmed == true AND confirmed over 2 checks)
-            ; STRICTLY INHIBITED if WE are in spectator mode or have died in this match
-            ; (When dead, any eye icon on screen is watching the teammate, never us!)
-            if (isLocalSpectating || hasDiedInMatch) {
+            ; STRICTLY INHIBITED if WE are in spectator mode, currently knocked down, or have died in this match
+            ; (When dead or knocked, any eye icon on screen is watching the teammate, never us!)
+            if (isLocalSpectating || hasDiedInMatch || isLocalKnocked) {
                 spectatorEyeStreak := 0
             } else if (isSafeForSpectatorCheck && teammateDeadConfirmed && (A_TickCount - lastEyeCheckTick >= 350)) {
                 lastEyeCheckTick := A_TickCount
@@ -1581,6 +1645,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     ; Instant double-check: verify we did not enter spectator mode in this exact frame
                     if DetectSpectatorHUD() {
                         isLocalSpectating := true
+                        isLocalKnocked := false
                         hasDiedInMatch := true
                         spectatorEyeStreak := 0
                     } else {
@@ -1596,6 +1661,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                             if WinExist(fnExe)
                                 SendEvent "{w up}{a up}{s up}{d up}{Space up}"
                             matchEndTick := 0
+                            afkStatusText := ""
                             return true ; Breaks out of WaitPhase and triggers DoLeaveAction()!
                         }
                     }
@@ -1620,8 +1686,30 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 SetTimer () => ToolTip(), -3000
             }
 
-            ; 3. In-Game Movement Simulation (executed ONLY when Fortnite window is active and NOT spectating)
-            if (!isLocalSpectating && WinActive(fnExe)) {
+            ; Update real-time Anti-AFK dashboard status (displayed live under SYSTEM STATUS)
+            if (!WinActive(fnExe)) {
+                afkStatusText := "⏸️ Paused (Fortnite window not focused)"
+            } else if (isLocalSpectating) {
+                afkStatusText := "👀 Paused (Spectator mode detected)"
+            } else if (isLocalKnocked) {
+                afkStatusText := "⚠️ Paused (Knocked down / DBNO detected)"
+            } else if (afkSubPhase = "bus_waiting") {
+                if (busFoundTick && jumpScheduledTick && A_TickCount < jumpScheduledTick) {
+                    remSec := Max(0, Ceil((jumpScheduledTick - A_TickCount) / 1000))
+                    afkStatusText := "🚌 Bus doors open: jumping in " remSec "s"
+                } else {
+                    afkStatusText := "🚌 Waiting for Battle Bus..."
+                }
+            } else if (afkSubPhase = "descending") {
+                remDesc := Max(0, Ceil((gliderEndTick - A_TickCount) / 1000))
+                afkStatusText := "🛬 Diving: landing in " remDesc "s"
+            } else if (afkSubPhase = "ground_patrol") {
+                afkStatusText := "🎮 Ground patrol active (WASD + Camera)"
+            }
+
+
+            ; 3. In-Game Movement Simulation (executed ONLY when Fortnite window is active, NOT spectating, and NOT knocked)
+            if (!isLocalSpectating && !isLocalKnocked && WinActive(fnExe)) {
                 if (afkSubPhase = "bus_waiting") {
                     ; Scan for green bus icon
                     if (!busFoundTick && DetectBusActive()) {
@@ -1692,7 +1780,6 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
                         if (actionRoll <= 50) {
                             ; 1. Active Forward Stride & Steering (50% chance): walks forward 1800-3200ms while smoothly steering camera
-                            walkDuration := Random(1800, 3200)
                             SendEvent "{w down}"
 
                             ; Optional strafe key for dynamic diagonal pathing (35% chance)
@@ -1706,13 +1793,13 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                             SmoothMouseMoveRel(steerDx, steerDy, Random(500, 800))
 
                             ; 40% chance of a jump or sprint hop mid-stride
-                            if (Random(1, 100) <= 40) {
-                                Sleep Random(250, 450)
-                                SendEvent "{Space}"
+                            if (!DetectLocalPlayerKnocked() && !isLocalKnocked) {
+                                if (Random(1, 100) <= 40) {
+                                    if InterruptiblePatrolSleep(Random(250, 450))
+                                        SendEvent "{Space}"
+                                }
+                                InterruptiblePatrolSleep(Random(500, 850))
                             }
-
-                            ; Complete stride duration
-                            Sleep Random(500, 850)
                             SendEvent "{w up}"
                             if (strafeKey != "")
                                 SendEvent "{" strafeKey " up}"
@@ -1727,10 +1814,12 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                             SmoothMouseMoveRel(turnDx, turnDy, Random(500, 800))
 
                             ; Step forward or strafe in the new direction for 1200-2200ms
-                            dirKey := (Random(1, 100) <= 70) ? "w" : (Random(0, 1) ? "d" : "a")
-                            SendEvent "{" dirKey " down}"
-                            Sleep Random(1200, 2200)
-                            SendEvent "{" dirKey " up}"
+                            if (!DetectLocalPlayerKnocked() && !isLocalKnocked) {
+                                dirKey := (Random(1, 100) <= 70) ? "w" : (Random(0, 1) ? "d" : "a")
+                                SendEvent "{" dirKey " down}"
+                                InterruptiblePatrolSleep(Random(1200, 2200))
+                                SendEvent "{" dirKey " up}"
+                            }
 
                             nextPatrolActionTick := A_TickCount + Random(400, 800)
 
@@ -1742,7 +1831,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
                             ; Opposing camera sweep for authentic human tactical strafing
                             SmoothMouseMoveRel(Random(1800, 3200) * oppDir, Random(-50, 50), Random(600, 900))
-                            Sleep Random(500, 900)
+                            InterruptiblePatrolSleep(Random(500, 900))
                             SendEvent "{" strafeDir " up}"
 
                             nextPatrolActionTick := A_TickCount + Random(350, 650)
@@ -1751,9 +1840,10 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                             ; 4. Lookout Observation Scan (8% chance): crouch or jump + horizontal panoramic head turn
                             if (Random(0, 1)) {
                                 SendEvent "{Ctrl}"
-                                Sleep Random(300, 500)
-                                SmoothMouseMoveRel(Random(2200, 3800) * (Random(0, 1) ? 1 : -1), 0, 650)
-                                Sleep Random(300, 500)
+                                if InterruptiblePatrolSleep(Random(300, 500)) {
+                                    SmoothMouseMoveRel(Random(2200, 3800) * (Random(0, 1) ? 1 : -1), 0, 650)
+                                    InterruptiblePatrolSleep(Random(300, 500))
+                                }
                                 SendEvent "{Ctrl}"
                             } else {
                                 SendEvent "{Space}"
@@ -1780,13 +1870,14 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             ToolTip "⚡ Fortnite Queue Bot acting in 3s... (cursor will be restored)"
         }
 
-        Sleep 150
+        Sleep 25
     }
 
     if isAfkActive && WinExist(fnExe)
         SendEvent "{w up}{a up}{s up}{d up}{Space up}"
     ToolTip
     matchEndTick := 0
+    afkStatusText := ""
     return true
 }
 
@@ -1968,9 +2059,9 @@ DetectSpectatorEye() {
 ; Local Spectator Mode Visual Detector
 ; Detects when the local player is eliminated and currently spectating a teammate
 ; Requires BOTH:
-;  1. Spectated teammate name in distinct lime-yellow font (RGB: ~220, 225, 45 / 0xDFE02B) in top center (X: 0.44..0.56, Y: 0.050..0.092)
-;  2. AND white "SPECTATING" banner (RGB: ~255, 255, 255 / 0xFFFFFF) directly above it (X: 0.44..0.56, Y: 0.018..0.050)
-; Completely immune to false positives from terrain, grass, trees, sunset, compass, teammate world tags, or normal alive gameplay
+;  1. White "SPECTATING" banner at top center (X: 0.40..0.54, Y: 0.017..0.057)
+;  2. Lime-yellow spectated teammate name directly below it (X: 0.44..0.56, Y: 0.054..0.090)
+; Grid-sampled verification: completely immune to compass, terrain, teammate world tags, and normal gameplay
 ; ----------------------------------------------------------
 DetectSpectatorHUD() {
     fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
@@ -1988,59 +2079,119 @@ DetectSpectatorHUD() {
         return false
 
     CoordMode "Pixel", "Screen"
-    step := Max(1, Round(fw / 1920.0))
+    sampleGap := Max(2, Round(3 * fw / 1024.0))
 
-    ; Mandatory Step 1: Scan for the spectated teammate's lime-yellow name at top center (X: 0.44..0.56, Y: 0.050..0.092)
-    yx1 := ox + Round(fw * 0.44)
-    yx2 := ox + Round(fw * 0.56)
-    yy1 := oy + Round(fh * 0.050)
-    yy2 := oy + Round(fh * 0.092)
+    ; Mandatory Step 1: Scan for the solid white "SPECTATING" banner at top center (X: 0.40..0.54, Y: 0.017..0.057)
+    sx1 := ox + Round(fw * 0.400)
+    sx2 := ox + Round(fw * 0.540)
+    sy1 := oy + Round(fh * 0.017)
+    sy2 := oy + Round(fh * 0.057)
 
-    hasYellowName := false
-    if PixelSearch(&fx, &fy, yx1, yy1, yx2, yy2, 0xDFE02B, 25) {
-        yellowCluster := 0
-        Loop 7 {
-            dy := (A_Index - 4) * step
-            Loop 7 {
-                dx := (A_Index - 4) * step
-                col := PixelGetColor(fx + dx, fy + dy)
-                r := (col >> 16) & 0xFF
-                g := (col >> 8) & 0xFF
-                b := col & 0xFF
-                ; Lime-yellow signature: vibrant green and red, low blue, green noticeably higher than blue
-                if (r >= 180 && g >= 170 && b <= 90 && (g - b >= 70) && Abs(r - g) <= 35)
-                    yellowCluster++
-            }
+    whiteHits := 0
+    y := sy1
+    while (y <= sy2) {
+        x := sx1
+        while (x <= sx2) {
+            col := PixelGetColor(x, y)
+            r := (col >> 16) & 0xFF
+            g := (col >> 8) & 0xFF
+            b := col & 0xFF
+            if (r >= 235 && g >= 235 && b >= 235)
+                whiteHits++
+            x += sampleGap
         }
-        if (yellowCluster >= 10)
-            hasYellowName := true
+        y += sampleGap
     }
 
-    ; If there is no lime-yellow teammate name at the top center, it cannot be spectator mode
-    if !hasYellowName
+    ; When spectating, "SPECTATING" banner produces ~60+ hits; normal gameplay produces 0-2 hits
+    if (whiteHits < 15)
         return false
 
-    ; Mandatory Step 2: Verify presence of the white "SPECTATING" banner directly above the yellow name (X: 0.44..0.56, Y: 0.018..0.050)
-    sx1 := ox + Round(fw * 0.44)
-    sx2 := ox + Round(fw * 0.56)
-    sy1 := oy + Round(fh * 0.018)
-    sy2 := oy + Round(fh * 0.050)
+    ; Mandatory Step 2: Scan for the spectated teammate's lime-yellow name directly below it (X: 0.44..0.56, Y: 0.054..0.090)
+    yx1 := ox + Round(fw * 0.440)
+    yx2 := ox + Round(fw * 0.560)
+    yy1 := oy + Round(fh * 0.054)
+    yy2 := oy + Round(fh * 0.090)
 
-    if PixelSearch(&sfx, &sfy, sx1, sy1, sx2, sy2, 0xFFFFFF, 20) {
-        whiteCluster := 0
+    yellowHits := 0
+    y := yy1
+    while (y <= yy2) {
+        x := yx1
+        while (x <= yx2) {
+            col := PixelGetColor(x, y)
+            r := (col >> 16) & 0xFF
+            g := (col >> 8) & 0xFF
+            b := col & 0xFF
+            ; Lime-yellow signature: vibrant green and red, low blue, green noticeably higher than blue
+            if (r >= 180 && g >= 170 && b <= 90 && (g - b >= 70) && Abs(r - g) <= 35)
+                yellowHits++
+            x += sampleGap
+        }
+        y += sampleGap
+    }
+
+    ; When spectating, teammate name produces ~90+ hits; normal gameplay produces 0 hits
+    if (yellowHits < 15)
+        return false
+
+    return true
+}
+
+; ----------------------------------------------------------
+; Spectator Controls Visual Detector (Deprecated - Fully Handled by DetectSpectatorHUD)
+; ----------------------------------------------------------
+DetectSpectatorControls() {
+    return false
+}
+
+; ----------------------------------------------------------
+; Local Player Knocked Down (DBNO) Visual Detector
+; Detects when the local player is knocked down (Down But Not Out)
+; Scans the local health bar area for the distinctive magenta/red bleed-out bar (#BA2660 / #DC2626)
+; ----------------------------------------------------------
+DetectLocalPlayerKnocked() {
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return false
+
+    try {
+        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
+            return false
+    }
+
+    ox := 0, oy := 0, fw := 0, fh := 0
+    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
+        return false
+
+    ; Local player health bar area in bottom-left (tightly calibrated for 100% HUD scale)
+    hx1 := ox + Round(fw * 0.034)
+    hx2 := ox + Round(fw * 0.215)
+    hy1 := oy + Round(fh * 0.908)
+    hy2 := oy + Round(fh * 0.952)
+
+    CoordMode "Pixel", "Screen"
+    step := Max(1, Round(fw / 1920.0))
+
+    ; Search for bleed-out pixels (modern magenta-red #BA2660 or classic red #DC2626 with tolerance 45)
+    if PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0xBA2660, 45) || PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0xDC2626, 45) {
+        ; Offset 3 pixels downward from detected top border to verify directly inside the solid core of the bar
+        centerY := fy + Round(3 * step)
+        redCount := 0
         Loop 7 {
             dy := (A_Index - 4) * step
             Loop 7 {
                 dx := (A_Index - 4) * step
-                col := PixelGetColor(sfx + dx, sfy + dy)
+                col := PixelGetColor(fx + dx, centerY + dy)
                 r := (col >> 16) & 0xFF
                 g := (col >> 8) & 0xFF
                 b := col & 0xFF
-                if (r >= 220 && g >= 220 && b >= 220)
-                    whiteCluster++
+                ; Magenta-red signature: high red, low green, moderate blue <= 140
+                if (r >= 135 && g <= 80 && b <= 140 && (r - g >= 65) && (r >= b))
+                    redCount++
             }
         }
-        if (whiteCluster >= 10)
+        if (redCount >= 4)
             return true
     }
 
@@ -2050,7 +2201,7 @@ DetectSpectatorHUD() {
 ; ----------------------------------------------------------
 ; Local Player Alive Visual Detector
 ; Confirms the local player is genuinely alive by scanning the bottom-left area for the local health or shield bar
-; Used to eliminate false-positive reboots while spectating
+; Used to eliminate false-positive reboots while spectating (calibrated for 100% HUD scale)
 ; ----------------------------------------------------------
 DetectLocalPlayerAlive() {
     fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
@@ -2067,12 +2218,11 @@ DetectLocalPlayerAlive() {
     if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
         return false
 
-    ; Local player health/shield bar area in bottom-left (below teammate slots)
-    ; In 1080p: X: 70..380, Y: 980..1055
-    hx1 := ox + Round(fw * 0.035)
-    hx2 := ox + Round(fw * 0.200)
-    hy1 := oy + Round(fh * 0.905)
-    hy2 := oy + Round(fh * 0.980)
+    ; Local player health/shield bar area in bottom-left (tightly calibrated for 100% HUD scale)
+    hx1 := ox + Round(fw * 0.034)
+    hx2 := ox + Round(fw * 0.215)
+    hy1 := oy + Round(fh * 0.908)
+    hy2 := oy + Round(fh * 0.952)
 
     CoordMode "Pixel", "Screen"
     ; Search for green health bar (#74D64D with tolerance 35) or blue shield (#45B2EF with tolerance 30)
@@ -2381,6 +2531,26 @@ SendRecoveryEsc() {
 }
 
 ; ----------------------------------------------------------
+; Interruptible Patrol Sleep Helper
+; Slices sleep into 100ms increments while verifying window focus and checking for Knocked Down
+; Immediately returns false and releases held WASD keys if knocked occurs
+; ----------------------------------------------------------
+InterruptiblePatrolSleep(ms) {
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    endTick := A_TickCount + ms
+    while (A_TickCount < endTick) {
+        if !WinActive(fnExe)
+            return false
+        if (ms >= 300 && DetectLocalPlayerKnocked()) {
+            SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+            return false
+        }
+        Sleep Min(100, Max(1, endTick - A_TickCount))
+    }
+    return true
+}
+
+; ----------------------------------------------------------
 ; Smooth Natural Camera Panning (Relative Raw Input)
 ; Emulates realistic minimum-jerk human hand trajectories
 ; ----------------------------------------------------------
@@ -2437,7 +2607,7 @@ UpdateUI(*) {
     global running, phase, phaseTick, gameStartTick, InGameTime, LoadTime, LobbyTime, rounds, totalRounds, matchEndTick
     global StatusStripe, StatusDot, StatusText, PhaseText, TimerText, GameValue, LobbyValue, RoundsValue
     global SessionTimeValue, TotalRoundsValue, TotalRuntimeValue
-    global StartBtn, HomeHint, startHotkey, hStatusRed, hStatusGreen, HomeMultitaskTag, smartRestore, squadAutoLeave, antiAfk
+    global StartBtn, HomeHint, startHotkey, hStatusRed, hStatusGreen, HomeMultitaskTag, smartRestore, squadAutoLeave, antiAfk, afkStatusText
     global initTotalRuntimeSec, sessionActiveSec, activeStartTick, REG_SETTINGS
 
     static prevRunning := -1
@@ -2484,8 +2654,12 @@ UpdateUI(*) {
         }
     }
 
-    ; Phase description text
-    currentPhaseText := running ? phase : ("Ready to queue. Press Start or hit " StrUpper(startHotkey) " to begin automated matchmaking.")
+    ; Phase description text with real-time Anti-AFK engine status
+    if (running && phase = "In match" && antiAfk) {
+        currentPhaseText := "In match`n" . (afkStatusText ? afkStatusText : "🎮 Ground patrol active")
+    } else {
+        currentPhaseText := running ? phase : ("Ready to queue. Press Start or hit " StrUpper(startHotkey) " to begin automated matchmaking.")
+    }
     if (currentPhaseText != prevPhase) {
         prevPhase := currentPhaseText
         PhaseText.Text := currentPhaseText
