@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.9)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.0)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -170,7 +170,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.9", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.0", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -187,8 +187,8 @@ hStatusGreen     := CreateRoundedHBitmap(4, 114, 2, 0xFF10B981, 0, 0, "", "", 0,
 hLogsHeroCard    := CreateRoundedHBitmap(640, 72, 14, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
 hLogsStatusRed   := CreateRoundedHBitmap(4, 52, 2, 0xFFEF4444, 0, 0, "", "", 0, 0, false, 0xFF131926)
 hLogsStatusGreen := CreateRoundedHBitmap(4, 52, 2, 0xFF10B981, 0, 0, "", "", 0, 0, false, 0xFF131926)
-hCopyLogsBtn     := CreateRoundedHBitmap(140, 36, 8, 0xFF182030, 0xFF2B374E, 1, "📋   COPY LOGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0B0E14)
-hClearLogsBtn    := CreateRoundedHBitmap(110, 36, 8, 0xFF182030, 0xFF2B374E, 1, "🗑   CLEAR", "Segoe UI", 9, 0xFFE11D48, true, 0xFF0B0E14)
+hCopyLogsBtn     := CreateRoundedHBitmap(140, 36, 8, 0xFF182030, 0xFF2B374E, 1, "COPY LOGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0B0E14)
+hClearLogsBtn    := CreateRoundedHBitmap(110, 36, 8, 0xFF182030, 0xFF2B374E, 1, "CLEAR", "Segoe UI", 9, 0xFFE11D48, true, 0xFF0B0E14)
 hStatCard1   := CreateRoundedHBitmap(202, 84, 12, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
 hStatCard2   := CreateRoundedHBitmap(202, 84, 12, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
 hStatCard3   := CreateRoundedHBitmap(202, 84, 12, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
@@ -207,7 +207,7 @@ MakeStartBtnBmp(isRunning, key) {
 
 ; Settings cards (3 cards: Timings, Smart Multitasking, Coordinates & Presets)
 hSettingsCard1 := CreateRoundedHBitmap(640, 112, 14, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
-hSettingsCard2 := CreateRoundedHBitmap(640, 94, 14, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
+hSettingsCard2 := CreateRoundedHBitmap(640, 104, 14, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
 hSettingsCard3 := CreateRoundedHBitmap(640, 144, 14, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
 
 ; Inputs backgrounds
@@ -250,7 +250,7 @@ hBtn_Auto           := CreateRoundedHBitmap(108, 26, 6, 0xFF7C3AED, 0, 0, "⚡ A
 ; Settings action buttons
 hSaveBtn       := CreateRoundedHBitmap(310, 42, 12, 0xFF7C3AED, 0, 0, "SAVE SETTINGS", "Segoe UI", 11, 0xFFFFFFFF, true, 0xFF0B0E14)
 hResetBtn      := CreateRoundedHBitmap(310, 42, 12, 0xFF182030, 0xFF2B374E, 1, "RESET DEFAULTS", "Segoe UI", 11, 0xFF8E9AA8, true, 0xFF0B0E14)
-hResetStatsBtn := CreateRoundedHBitmap(240, 30, 8, 0xFF182030, 0xFF2B374E, 1, "🗑   RESET LIFETIME STATS", "Segoe UI", 8, 0xFFE11D48, true, 0xFF0B0E14)
+hResetStatsBtn := CreateRoundedHBitmap(240, 30, 8, 0xFF182030, 0xFF2B374E, 1, "RESET LIFETIME STATS", "Segoe UI", 8, 0xFFE11D48, true, 0xFF0B0E14)
 
 ; ==========================================================
 ; Main GUI Construction
@@ -345,9 +345,7 @@ StatusStripe := AddCustomPicture("x44 y84 w4 h114", hStatusRed)
 
 StatusEyebrow := MainGui.AddText("x58 y86 w240 h16 Background131926 c8E9AA8", "SYSTEM STATUS")
 StatusEyebrow.SetFont("s8 Bold", "Segoe UI")
-StatusDot := MainGui.AddText("x58 y106 w18 h28 Background131926 cEF4444", "●")
-StatusDot.SetFont("s16 Bold", "Segoe UI")
-StatusText := MainGui.AddText("x80 y104 w260 h30 Background131926 cF8FAFC", "STOPPED")
+StatusText := MainGui.AddText("x58 y104 w280 h30 Background131926 cF8FAFC", "STOPPED")
 StatusText.SetFont("s16 Bold", "Segoe UI")
 PhaseText := MainGui.AddText("x58 y136 w310 h56 Background131926 c94A3B8", "Ready to queue. Press Start or hit " StrUpper(startHotkey) ".")
 PhaseText.SetFont("s9", "Segoe UI")
@@ -363,7 +361,7 @@ TimerSub.SetFont("s8", "Segoe UI")
 
 ; Row 1: Session & Timing Metric Cards
 Stat1Pic := AddCustomPicture("x30 y218 w202 h84", hStatCard1)
-Stat1Lbl := MainGui.AddText("x46 y228 w170 h15 Background131926 c8E9AA8", "⏱   MATCH TIME")
+Stat1Lbl := MainGui.AddText("x46 y228 w170 h15 Background131926 c8E9AA8", "MATCH TIME")
 Stat1Lbl.SetFont("s8 Bold", "Segoe UI")
 GameValue := MainGui.AddText("x46 y245 w170 h28 Background131926 cF8FAFC", "08:00")
 GameValue.SetFont("s15 Bold", "Segoe UI")
@@ -371,7 +369,7 @@ Stat1Sub := MainGui.AddText("x46 y275 w170 h15 Background131926 c566273", "in-ga
 Stat1Sub.SetFont("s8", "Segoe UI")
 
 Stat2Pic := AddCustomPicture("x249 y218 w202 h84", hStatCard2)
-Stat2Lbl := MainGui.AddText("x265 y228 w170 h15 Background131926 c8E9AA8", "⏳   LOBBY DELAY")
+Stat2Lbl := MainGui.AddText("x265 y228 w170 h15 Background131926 c8E9AA8", "LOBBY DELAY")
 Stat2Lbl.SetFont("s8 Bold", "Segoe UI")
 LobbyValue := MainGui.AddText("x265 y245 w170 h28 Background131926 cF8FAFC", "00:15")
 LobbyValue.SetFont("s15 Bold", "Segoe UI")
@@ -379,7 +377,7 @@ Stat2Sub := MainGui.AddText("x265 y275 w170 h15 Background131926 c566273", "retu
 Stat2Sub.SetFont("s8", "Segoe UI")
 
 Stat3Pic := AddCustomPicture("x468 y218 w202 h84", hStatCard3)
-Stat3Lbl := MainGui.AddText("x484 y228 w170 h15 Background131926 c8E9AA8", "🎯   SESSION ROUNDS")
+Stat3Lbl := MainGui.AddText("x484 y228 w170 h15 Background131926 c8E9AA8", "SESSION ROUNDS")
 Stat3Lbl.SetFont("s8 Bold", "Segoe UI")
 RoundsValue := MainGui.AddText("x484 y245 w170 h28 Background131926 cF8FAFC", "0")
 RoundsValue.SetFont("s15 Bold", "Segoe UI")
@@ -388,7 +386,7 @@ Stat3Sub.SetFont("s8", "Segoe UI")
 
 ; Row 2: Lifetime & Session Time Metric Cards
 Stat4Pic := AddCustomPicture("x30 y312 w202 h84", hStatCard4)
-Stat4Lbl := MainGui.AddText("x46 y322 w170 h15 Background131926 c8E9AA8", "⌛   SESSION TIME")
+Stat4Lbl := MainGui.AddText("x46 y322 w170 h15 Background131926 c8E9AA8", "SESSION TIME")
 Stat4Lbl.SetFont("s8 Bold", "Segoe UI")
 SessionTimeValue := MainGui.AddText("x46 y339 w170 h28 Background131926 cF8FAFC", "00:00:00")
 SessionTimeValue.SetFont("s15 Bold", "Segoe UI")
@@ -396,7 +394,7 @@ Stat4Sub := MainGui.AddText("x46 y369 w170 h15 Background131926 c566273", "activ
 Stat4Sub.SetFont("s8", "Segoe UI")
 
 Stat5Pic := AddCustomPicture("x249 y312 w202 h84", hStatCard5)
-Stat5Lbl := MainGui.AddText("x265 y322 w170 h15 Background131926 c8E9AA8", "👑   TOTAL ROUNDS")
+Stat5Lbl := MainGui.AddText("x265 y322 w170 h15 Background131926 c8E9AA8", "TOTAL ROUNDS")
 Stat5Lbl.SetFont("s8 Bold", "Segoe UI")
 TotalRoundsValue := MainGui.AddText("x265 y339 w170 h28 Background131926 cF8FAFC", String(initTotalRounds))
 TotalRoundsValue.SetFont("s15 Bold", "Segoe UI")
@@ -404,7 +402,7 @@ Stat5Sub := MainGui.AddText("x265 y369 w170 h15 Background131926 c566273", "all-
 Stat5Sub.SetFont("s8", "Segoe UI")
 
 Stat6Pic := AddCustomPicture("x468 y312 w202 h84", hStatCard6)
-Stat6Lbl := MainGui.AddText("x484 y322 w170 h15 Background131926 c8E9AA8", "🌐   TOTAL RUNTIME")
+Stat6Lbl := MainGui.AddText("x484 y322 w170 h15 Background131926 c8E9AA8", "TOTAL RUNTIME")
 Stat6Lbl.SetFont("s8 Bold", "Segoe UI")
 TotalRuntimeValue := MainGui.AddText("x484 y339 w170 h28 Background131926 cF8FAFC", FormatRuntime(initTotalRuntimeSec))
 TotalRuntimeValue.SetFont("s15 Bold", "Segoe UI")
@@ -422,18 +420,14 @@ FooterPic := AddCustomPicture("x30 y472 w640 h44", hFooterStrip)
 HomeHint := MainGui.AddText("x30 y484 w640 h20 Background101520 c8E9AA8 Center", "[ " StrUpper(startHotkey) " ]  START / STOP   •   [ F7 ]  BYPASS   •   [ F9 ]  COPY COORDS   •   [ F10 ]  EXIT")
 HomeHint.SetFont("s8 Bold", "Segoe UI")
 
-; Multitasking & Safety Indicator Line
-HomeMultitaskTag := MainGui.AddText("x30 y524 w640 h20 Background0B0E14 c10B981 Center", "⚡ SMART MULTITASKING   •   🛡 SQUAD AUTO-LEAVE   •   🎮 ANTI-AFK SIM")
-HomeMultitaskTag.SetFont("s8 Bold", "Segoe UI")
-
-HomeControls := [HeroPic, StatusStripe, StatusEyebrow, StatusDot, StatusText, PhaseText, Divider, TimerLabel, TimerText, TimerSub
+HomeControls := [HeroPic, StatusStripe, StatusEyebrow, StatusText, PhaseText, Divider, TimerLabel, TimerText, TimerSub
     , Stat1Pic, Stat1Lbl, GameValue, Stat1Sub
     , Stat2Pic, Stat2Lbl, LobbyValue, Stat2Sub
     , Stat3Pic, Stat3Lbl, RoundsValue, Stat3Sub
     , Stat4Pic, Stat4Lbl, SessionTimeValue, Stat4Sub
     , Stat5Pic, Stat5Lbl, TotalRoundsValue, Stat5Sub
     , Stat6Pic, Stat6Lbl, TotalRuntimeValue, Stat6Sub
-    , StartBtn, FooterPic, HomeHint, HomeMultitaskTag]
+    , StartBtn, FooterPic, HomeHint]
 
 ; ==========================================================
 ; PAGE 2: SETTINGS
@@ -482,7 +476,7 @@ KeyBtn_9.OnEvent("Click", (*) => SelectKey("9"))
 ClickableHwnds[KeyBtn_9.Hwnd] := true
 
 ; Card 2: Audio Alerts & In-Game Actions
-Card2Pic := AddCustomPicture("x30 y194 w640 h94 Hidden", hSettingsCard2)
+Card2Pic := AddCustomPicture("x30 y194 w640 h104 Hidden", hSettingsCard2)
 MultiHead := MainGui.AddText("x50 y204 w580 h18 Background131926 cF8FAFC Hidden", "AUDIO ALERTS && IN-GAME ACTIONS")
 MultiHead.SetFont("s9 Bold", "Segoe UI")
 MultiSub := MainGui.AddText("x50 y222 w580 h16 Background131926 c8E9AA8 Hidden", "Audible cues, event alerts, and automated Battle Bus keybind to thank the driver for bonus XP.")
@@ -512,89 +506,89 @@ ThankKeyDesc := MainGui.AddText("x316 y262 w330 h18 Background131926 c8E9AA8 Hid
 ThankKeyDesc.SetFont("s8", "Segoe UI")
 
 ; Card 3: Fortnite Coordinates & Resolution Presets
-Card3Pic := AddCustomPicture("x30 y296 w640 h144 Hidden", hSettingsCard3)
-CoordHead := MainGui.AddText("x50 y306 w500 h18 Background131926 cF8FAFC Hidden", "FORTNITE BUTTON COORDINATES")
+Card3Pic := AddCustomPicture("x30 y306 w640 h144 Hidden", hSettingsCard3)
+CoordHead := MainGui.AddText("x50 y316 w500 h18 Background131926 cF8FAFC Hidden", "FORTNITE BUTTON COORDINATES")
 CoordHead.SetFont("s9 Bold", "Segoe UI")
-CoordSub := MainGui.AddText("x50 y324 w500 h16 Background131926 c8E9AA8 Hidden", "Canvas pixel coordinates. Automatically offsets to any monitor Fortnite is on.")
+CoordSub := MainGui.AddText("x50 y334 w500 h16 Background131926 c8E9AA8 Hidden", "Canvas pixel coordinates. Automatically offsets to any monitor Fortnite is on.")
 CoordSub.SetFont("s8", "Segoe UI")
 
 ; Row 2: Resolution Preset Buttons
-PresetLbl := MainGui.AddText("x50 y346 w65 h20 Background131926 c8E9AA8 Hidden", "PRESETS:")
+PresetLbl := MainGui.AddText("x50 y356 w65 h20 Background131926 c8E9AA8 Hidden", "PRESETS:")
 PresetLbl.SetFont("s8 Bold", "Segoe UI")
 
 initPreset := DetectInitialPreset()
 
-Btn_1080p := AddCustomPicture("x118 y342 w68 h26 Hidden", initPreset = "1080" ? hPillActive_1080p : hPillInactive_1080p)
+Btn_1080p := AddCustomPicture("x118 y352 w68 h26 Hidden", initPreset = "1080" ? hPillActive_1080p : hPillInactive_1080p)
 Btn_1080p.OnEvent("Click", (*) => ApplyPreset("1080"))
 ClickableHwnds[Btn_1080p.Hwnd] := true
 
-Btn_1440p := AddCustomPicture("x192 y342 w84 h26 Hidden", initPreset = "1440" ? hPillActive_1440p : hPillInactive_1440p)
+Btn_1440p := AddCustomPicture("x192 y352 w84 h26 Hidden", initPreset = "1440" ? hPillActive_1440p : hPillInactive_1440p)
 Btn_1440p.OnEvent("Click", (*) => ApplyPreset("1440"))
 ClickableHwnds[Btn_1440p.Hwnd] := true
 
-Btn_4K := AddCustomPicture("x282 y342 w54 h26 Hidden", initPreset = "4K" ? hPillActive_4K : hPillInactive_4K)
+Btn_4K := AddCustomPicture("x282 y352 w54 h26 Hidden", initPreset = "4K" ? hPillActive_4K : hPillInactive_4K)
 Btn_4K.OnEvent("Click", (*) => ApplyPreset("4K"))
 ClickableHwnds[Btn_4K.Hwnd] := true
 
-Btn_Auto := AddCustomPicture("x342 y342 w108 h26 Hidden", hBtn_Auto)
+Btn_Auto := AddCustomPicture("x342 y352 w108 h26 Hidden", hBtn_Auto)
 Btn_Auto.OnEvent("Click", (*) => ApplyAutoDetect())
 ClickableHwnds[Btn_Auto.Hwnd] := true
 
-PresetHint := MainGui.AddText("x458 y347 w210 h16 Background131926 c566273 Hidden", "Click to auto-fill coordinates")
+PresetHint := MainGui.AddText("x458 y357 w210 h16 Background131926 c566273 Hidden", "Click to auto-fill coordinates")
 PresetHint.SetFont("s8", "Segoe UI")
 
 ; Row 3: Coordinate Inputs
 ; Play Button Coordinates (Col 1)
-PlayLabel := MainGui.AddText("x50 y374 w180 h14 Background131926 c8E9AA8 Hidden", "PLAY BUTTON (LOBBY)")
+PlayLabel := MainGui.AddText("x50 y384 w180 h14 Background131926 c8E9AA8 Hidden", "PLAY BUTTON (LOBBY)")
 PlayLabel.SetFont("s8 Bold", "Segoe UI")
 
-PlayXTag := MainGui.AddText("x50 y393 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "X")
+PlayXTag := MainGui.AddText("x50 y403 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "X")
 PlayXTag.SetFont("s9 Bold", "Segoe UI")
-PlayXBoxPic := AddCustomPicture("x68 y392 w72 h34 Hidden", hInputBox_PlayX)
-PlayX := MainGui.AddEdit("x72 y398 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initPlayX))
+PlayXBoxPic := AddCustomPicture("x68 y402 w72 h34 Hidden", hInputBox_PlayX)
+PlayX := MainGui.AddEdit("x72 y408 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initPlayX))
 PlayX.SetFont("s10 Bold", "Segoe UI")
 PlayXBoxPic.OnEvent("Click", (*) => (ControlFocus(PlayX), SelectAllText(PlayX)))
 
-PlayYTag := MainGui.AddText("x144 y393 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "Y")
+PlayYTag := MainGui.AddText("x144 y403 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "Y")
 PlayYTag.SetFont("s9 Bold", "Segoe UI")
-PlayYBoxPic := AddCustomPicture("x162 y392 w72 h34 Hidden", hInputBox_PlayY)
-PlayY := MainGui.AddEdit("x166 y398 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initPlayY))
+PlayYBoxPic := AddCustomPicture("x162 y402 w72 h34 Hidden", hInputBox_PlayY)
+PlayY := MainGui.AddEdit("x166 y408 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initPlayY))
 PlayY.SetFont("s10 Bold", "Segoe UI")
 PlayYBoxPic.OnEvent("Click", (*) => (ControlFocus(PlayY), SelectAllText(PlayY)))
 
 ; Options / Menu Button Coordinates (Col 2)
-OptionsLabel := MainGui.AddText("x254 y374 w180 h14 Background131926 c8E9AA8 Hidden", "OPTIONS MENU (ESC)")
+OptionsLabel := MainGui.AddText("x254 y384 w180 h14 Background131926 c8E9AA8 Hidden", "OPTIONS MENU (ESC)")
 OptionsLabel.SetFont("s8 Bold", "Segoe UI")
 
-OptionsXTag := MainGui.AddText("x254 y393 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "X")
+OptionsXTag := MainGui.AddText("x254 y403 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "X")
 OptionsXTag.SetFont("s9 Bold", "Segoe UI")
-OptionsXBoxPic := AddCustomPicture("x272 y392 w72 h34 Hidden", hInputBox_OptX)
-OptionsX := MainGui.AddEdit("x276 y398 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initOptX))
+OptionsXBoxPic := AddCustomPicture("x272 y402 w72 h34 Hidden", hInputBox_OptX)
+OptionsX := MainGui.AddEdit("x276 y408 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initOptX))
 OptionsX.SetFont("s10 Bold", "Segoe UI")
 OptionsXBoxPic.OnEvent("Click", (*) => (ControlFocus(OptionsX), SelectAllText(OptionsX)))
 
-OptionsYTag := MainGui.AddText("x348 y393 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "Y")
+OptionsYTag := MainGui.AddText("x348 y403 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "Y")
 OptionsYTag.SetFont("s9 Bold", "Segoe UI")
-OptionsYBoxPic := AddCustomPicture("x366 y392 w72 h34 Hidden", hInputBox_OptY)
-OptionsY := MainGui.AddEdit("x370 y398 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initOptY))
+OptionsYBoxPic := AddCustomPicture("x366 y402 w72 h34 Hidden", hInputBox_OptY)
+OptionsY := MainGui.AddEdit("x370 y408 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initOptY))
 OptionsY.SetFont("s10 Bold", "Segoe UI")
 OptionsYBoxPic.OnEvent("Click", (*) => (ControlFocus(OptionsY), SelectAllText(OptionsY)))
 
 ; Leave Button Coordinates (Col 3)
-LeaveLabel := MainGui.AddText("x458 y374 w180 h14 Background131926 c8E9AA8 Hidden", "RETURN TO LOBBY")
+LeaveLabel := MainGui.AddText("x458 y384 w180 h14 Background131926 c8E9AA8 Hidden", "RETURN TO LOBBY")
 LeaveLabel.SetFont("s8 Bold", "Segoe UI")
 
-LeaveXTag := MainGui.AddText("x458 y393 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "X")
+LeaveXTag := MainGui.AddText("x458 y403 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "X")
 LeaveXTag.SetFont("s9 Bold", "Segoe UI")
-LeaveXBoxPic := AddCustomPicture("x476 y392 w72 h34 Hidden", hInputBox_LeaveX)
-LeaveX := MainGui.AddEdit("x480 y398 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initLeaveX))
+LeaveXBoxPic := AddCustomPicture("x476 y402 w72 h34 Hidden", hInputBox_LeaveX)
+LeaveX := MainGui.AddEdit("x480 y408 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initLeaveX))
 LeaveX.SetFont("s10 Bold", "Segoe UI")
 LeaveXBoxPic.OnEvent("Click", (*) => (ControlFocus(LeaveX), SelectAllText(LeaveX)))
 
-LeaveYTag := MainGui.AddText("x552 y393 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "Y")
+LeaveYTag := MainGui.AddText("x552 y403 w16 h32 Background131926 c8E9AA8 Center +0x200 Hidden", "Y")
 LeaveYTag.SetFont("s9 Bold", "Segoe UI")
-LeaveYBoxPic := AddCustomPicture("x570 y392 w72 h34 Hidden", hInputBox_LeaveY)
-LeaveY := MainGui.AddEdit("x574 y398 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initLeaveY))
+LeaveYBoxPic := AddCustomPicture("x570 y402 w72 h34 Hidden", hInputBox_LeaveY)
+LeaveY := MainGui.AddEdit("x574 y408 w64 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", String(initLeaveY))
 LeaveY.SetFont("s10 Bold", "Segoe UI")
 LeaveYBoxPic.OnEvent("Click", (*) => (ControlFocus(LeaveY), SelectAllText(LeaveY)))
 
@@ -643,19 +637,19 @@ LeaveX.OnEvent("Change", HandleCoordChange.Bind(LeaveX, LeaveY, "Lobby"))
 LeaveY.OnEvent("Change", HandleCoordChange.Bind(LeaveX, LeaveY, "Lobby"))
 
 ; Action Buttons
-SaveBtn := AddCustomPicture("x30 y446 w310 h42 Hidden", hSaveBtn)
+SaveBtn := AddCustomPicture("x30 y456 w310 h42 Hidden", hSaveBtn)
 SaveBtn.OnEvent("Click", (*) => SaveSettings())
 ClickableHwnds[SaveBtn.Hwnd] := true
 
-ResetBtn := AddCustomPicture("x360 y446 w310 h42 Hidden", hResetBtn)
+ResetBtn := AddCustomPicture("x360 y456 w310 h42 Hidden", hResetBtn)
 ResetBtn.OnEvent("Click", (*) => ResetSettings())
 ClickableHwnds[ResetBtn.Hwnd] := true
 
-ResetStatsBtn := AddCustomPicture("x230 y496 w240 h30 Hidden", hResetStatsBtn)
+ResetStatsBtn := AddCustomPicture("x230 y506 w240 h30 Hidden", hResetStatsBtn)
 ResetStatsBtn.OnEvent("Click", (*) => ResetLifetimeStats())
 ClickableHwnds[ResetStatsBtn.Hwnd] := true
 
-SettingsHint := MainGui.AddText("x30 y532 w640 h16 Background0B0E14 c566273 Center Hidden", "Changes take effect starting on the next queue cycle.")
+SettingsHint := MainGui.AddText("x30 y542 w640 h16 Background0B0E14 c566273 Center Hidden", "Changes take effect starting on the next queue cycle.")
 SettingsHint.SetFont("s8", "Segoe UI")
 
 SettingsControls := [Card1Pic, TimingHead, TimingSub, GameLabel, GameBoxPic, GameEdit, GameUnit
@@ -679,9 +673,7 @@ LogsStatusStripe := AddCustomPicture("x44 y84 w4 h52 Hidden", hLogsStatusRed)
 
 LogsStatusEyebrow := MainGui.AddText("x58 y84 w240 h14 Background131926 c8E9AA8 Hidden", "SYSTEM STATUS")
 LogsStatusEyebrow.SetFont("s7 Bold", "Segoe UI")
-LogsStatusDot := MainGui.AddText("x58 y99 w14 h20 Background131926 cEF4444 Hidden", "●")
-LogsStatusDot.SetFont("s11 Bold", "Segoe UI")
-LogsStatusText := MainGui.AddText("x74 y97 w240 h22 Background131926 cF8FAFC Hidden", "STOPPED")
+LogsStatusText := MainGui.AddText("x58 y97 w250 h22 Background131926 cF8FAFC Hidden", "STOPPED")
 LogsStatusText.SetFont("s11 Bold", "Segoe UI")
 LogsPhaseText := MainGui.AddText("x58 y121 w320 h18 Background131926 c94A3B8 Hidden", "Ready to queue.")
 LogsPhaseText.SetFont("s8", "Segoe UI")
@@ -717,7 +709,7 @@ LogsCountText.SetFont("s8 Bold", "Segoe UI")
 LogsHint := MainGui.AddText("x30 y538 w640 h16 Background0B0E14 c566273 Center Hidden", "Logs automatically clear when starting a new match queue.")
 LogsHint.SetFont("s8", "Segoe UI")
 
-LogsControls := [LogsHeroPic, LogsStatusStripe, LogsStatusEyebrow, LogsStatusDot, LogsStatusText, LogsPhaseText
+LogsControls := [LogsHeroPic, LogsStatusStripe, LogsStatusEyebrow, LogsStatusText, LogsPhaseText
     , LogsDivider, LogsTimerLabel, LogsTimerText, LogsTimerSub
     , LogsList, CopyLogsBtn, ClearLogsBtn, LogsCountText, LogsHint]
 
@@ -781,7 +773,7 @@ WM_LBUTTONUP(wParam, lParam, msg, hwnd) {
 ; ==========================================================
 ; Show Window & Apply Native Windows 11 Styling
 ; ==========================================================
-MainGui.Show("w700 h565")
+MainGui.Show("w700 h570")
 
 ; Windows 11 Native Rounded Corners via DWM (DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2)
 try DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", MainGui.Hwnd, "UInt", 33, "Int*", 2, "UInt", 4)
@@ -2752,11 +2744,11 @@ ClickAt(pos) {
 ; High-performance anti-flicker UI updater
 UpdateUI(*) {
     global running, phase, phaseTick, gameStartTick, InGameTime, LoadTime, LobbyTime, rounds, totalRounds, matchEndTick
-    global StatusStripe, StatusDot, StatusText, PhaseText, TimerText, GameValue, LobbyValue, RoundsValue
+    global StatusStripe, StatusText, PhaseText, TimerText, GameValue, LobbyValue, RoundsValue
     global SessionTimeValue, TotalRoundsValue, TotalRuntimeValue
-    global StartBtn, HomeHint, startHotkey, hStatusRed, hStatusGreen, HomeMultitaskTag, smartRestore, squadAutoLeave, antiAfk, afkStatusText
+    global StartBtn, HomeHint, startHotkey, hStatusRed, hStatusGreen, smartRestore, squadAutoLeave, antiAfk, afkStatusText
     global initTotalRuntimeSec, sessionActiveSec, activeStartTick, REG_SETTINGS
-    global LogsStatusStripe, LogsStatusDot, LogsStatusText, LogsPhaseText, LogsTimerText, hLogsStatusGreen, hLogsStatusRed
+    global LogsStatusStripe, LogsStatusText, LogsPhaseText, LogsTimerText, hLogsStatusGreen, hLogsStatusRed
 
     static prevRunning := -1
     static prevPhase := ""
@@ -2768,9 +2760,6 @@ UpdateUI(*) {
     static prevTotalRounds := -1
     static prevTotalRuntime := ""
     static prevHotkey := ""
-    static prevSmart := -1
-    static prevSquad := -1
-    static prevAntiAfk := -1
     static lastPersistTick := 0
 
     ; Calculate active execution time (only accumulates when Auto Queue is active)
@@ -2790,8 +2779,6 @@ UpdateUI(*) {
         if running {
             SetCtrlBitmap(StatusStripe, hStatusGreen)
             SetCtrlBitmap(LogsStatusStripe, hLogsStatusGreen)
-            StatusDot.SetFont("c10B981")
-            LogsStatusDot.SetFont("c10B981")
             StatusText.Text := "QUEUE ACTIVE"
             LogsStatusText.Text := "QUEUE ACTIVE"
             hBmp := MakeStartBtnBmp(true, startHotkey)
@@ -2799,8 +2786,6 @@ UpdateUI(*) {
         } else {
             SetCtrlBitmap(StatusStripe, hStatusRed)
             SetCtrlBitmap(LogsStatusStripe, hLogsStatusRed)
-            StatusDot.SetFont("cEF4444")
-            LogsStatusDot.SetFont("cEF4444")
             StatusText.Text := "STOPPED"
             LogsStatusText.Text := "STOPPED"
             hBmp := MakeStartBtnBmp(false, startHotkey)
@@ -2882,16 +2867,6 @@ UpdateUI(*) {
     if (startHotkey != prevHotkey) {
         prevHotkey := startHotkey
         HomeHint.Text := "[ " StrUpper(startHotkey) " ]  START / STOP   •   [ F7 ]  BYPASS   •   [ F9 ]  COPY COORDS   •   [ F10 ]  EXIT"
-    }
-
-    ; Smart Multitasking, Squad Auto-Leave & Anti-AFK tag on dashboard
-    if (smartRestore != prevSmart || squadAutoLeave != prevSquad || antiAfk != prevAntiAfk) {
-        prevSmart := smartRestore
-        prevSquad := squadAutoLeave
-        prevAntiAfk := antiAfk
-        tagText := "⚡ SMART MULTITASKING   •   🛡 SQUAD AUTO-LEAVE   •   🎮 ANTI-AFK SIM"
-        HomeMultitaskTag.Text := tagText
-        HomeMultitaskTag.SetFont("c10B981")
     }
 }
 
