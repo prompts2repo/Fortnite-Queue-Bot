@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.8)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.9)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -35,6 +35,11 @@ if !(initHotkey = "F8" || initHotkey = "L" || initHotkey = "9")
 initAudioAlert   := Integer(RegRead(REG_SETTINGS, "AudioAlert", 1))
 if !(initAudioAlert = 0 || initAudioAlert = 1)
     initAudioAlert := 1
+
+initThankKey     := RegRead(REG_SETTINGS, "ThankKey", "B")
+if (Trim(initThankKey) = "")
+    initThankKey := "B"
+thankKey         := initThankKey
 
 ; Permanent core features (always active)
 smartRestore   := 1
@@ -165,7 +170,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.8", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.9", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -214,6 +219,7 @@ hInputBox_OptX     := CreateRoundedHBitmap(72, 34, 8, 0xFF182030, 0xFF2B374E, 1,
 hInputBox_OptY     := CreateRoundedHBitmap(72, 34, 8, 0xFF182030, 0xFF2B374E, 1, "", "", 0, 0, false, 0xFF131926)
 hInputBox_LeaveX   := CreateRoundedHBitmap(72, 34, 8, 0xFF182030, 0xFF2B374E, 1, "", "", 0, 0, false, 0xFF131926)
 hInputBox_LeaveY   := CreateRoundedHBitmap(72, 34, 8, 0xFF182030, 0xFF2B374E, 1, "", "", 0, 0, false, 0xFF131926)
+hInputBox_ThankKey := CreateRoundedHBitmap(64, 28, 6, 0xFF182030, 0xFF2B374E, 1, "", "", 0, 0, false, 0xFF131926)
 
 ; Hotkey pill buttons
 hPillActive_F8   := CreateRoundedHBitmap(52, 34, 8, 0xFF7C3AED, 0, 0, "F8", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF131926)
@@ -475,14 +481,14 @@ KeyBtn_9 := AddCustomPicture("x556 y140 w52 h34 Hidden", initHotkey = "9" ? hPil
 KeyBtn_9.OnEvent("Click", (*) => SelectKey("9"))
 ClickableHwnds[KeyBtn_9.Hwnd] := true
 
-; Card 2: Audio & Notification Alerts
+; Card 2: Audio Alerts & In-Game Actions
 Card2Pic := AddCustomPicture("x30 y194 w640 h94 Hidden", hSettingsCard2)
-MultiHead := MainGui.AddText("x50 y204 w580 h18 Background131926 cF8FAFC Hidden", "AUDIO && NOTIFICATION ALERTS")
+MultiHead := MainGui.AddText("x50 y204 w580 h18 Background131926 cF8FAFC Hidden", "AUDIO ALERTS && IN-GAME ACTIONS")
 MultiHead.SetFont("s9 Bold", "Segoe UI")
-MultiSub := MainGui.AddText("x50 y222 w580 h16 Background131926 c8E9AA8 Hidden", "Audible cues and sound alerts for matchmaking events, countdowns, and phase changes.")
+MultiSub := MainGui.AddText("x50 y222 w580 h16 Background131926 c8E9AA8 Hidden", "Audible cues, event alerts, and automated Battle Bus keybind to thank the driver for bonus XP.")
 MultiSub.SetFont("s8", "Segoe UI")
 
-; Audio Pre-alert Toggle Pills (Col 1, leaving the remaining card area open for future options)
+; Audio Pre-alert Toggle Pills (Col 1)
 AudioLabel := MainGui.AddText("x50 y240 w136 h14 Background131926 c8E9AA8 Hidden", "AUDIO ALERTS")
 AudioLabel.SetFont("s8 Bold", "Segoe UI")
 AudioBtn_On := AddCustomPicture("x50 y256 w66 h28 Hidden", initAudioAlert = 1 ? hPillActive_AudioOn : hPillInactive_AudioOn)
@@ -492,6 +498,18 @@ ClickableHwnds[AudioBtn_On.Hwnd] := true
 AudioBtn_Off := AddCustomPicture("x120 y256 w62 h28 Hidden", initAudioAlert = 0 ? hPillActive_AudioOff : hPillInactive_AudioOff)
 AudioBtn_Off.OnEvent("Click", (*) => SelectAudioAlert(0))
 ClickableHwnds[AudioBtn_Off.Hwnd] := true
+
+; Thank Bus Driver Key Setting (Col 2)
+ThankDriverLabel := MainGui.AddText("x240 y240 w180 h14 Background131926 c8E9AA8 Hidden", "THANK DRIVER KEY")
+ThankDriverLabel.SetFont("s8 Bold", "Segoe UI")
+ThankKeyBoxPic := AddCustomPicture("x240 y256 w64 h28 Hidden", hInputBox_ThankKey)
+ThankKeyEdit := MainGui.AddEdit("x244 y259 w56 h22 -VScroll -E0x200 Background182030 cF8FAFC Center Hidden", initThankKey)
+ThankKeyEdit.SetFont("s10 Bold", "Segoe UI")
+ThankKeyBoxPic.OnEvent("Click", (*) => (ControlFocus(ThankKeyEdit), SelectAllText(ThankKeyEdit)))
+ClickableHwnds[ThankKeyBoxPic.Hwnd] := true
+
+ThankKeyDesc := MainGui.AddText("x316 y262 w330 h18 Background131926 c8E9AA8 Hidden", "Emote key pressed on bus departure for XP (default: B)")
+ThankKeyDesc.SetFont("s8", "Segoe UI")
 
 ; Card 3: Fortnite Coordinates & Resolution Presets
 Card3Pic := AddCustomPicture("x30 y296 w640 h144 Hidden", hSettingsCard3)
@@ -589,6 +607,7 @@ SelectAllText(ctrlOrHwnd, *) {
 SettingsEdits := Map(
     GameEdit.Hwnd, GameEdit,
     LobbyEdit.Hwnd, LobbyEdit,
+    ThankKeyEdit.Hwnd, ThankKeyEdit,
     PlayX.Hwnd, PlayX,
     PlayY.Hwnd, PlayY,
     OptionsX.Hwnd, OptionsX,
@@ -643,6 +662,7 @@ SettingsControls := [Card1Pic, TimingHead, TimingSub, GameLabel, GameBoxPic, Gam
     , LobbyLabel, LobbyBoxPic, LobbyEdit, LobbyUnit
     , HotkeyLabel, KeyBtn_F8, KeyBtn_L, KeyBtn_9
     , Card2Pic, MultiHead, MultiSub, AudioLabel, AudioBtn_On, AudioBtn_Off
+    , ThankDriverLabel, ThankKeyBoxPic, ThankKeyEdit, ThankKeyDesc
     , Card3Pic, CoordHead, CoordSub, PresetLbl, Btn_1080p, Btn_1440p, Btn_4K, Btn_Auto, PresetHint
     , PlayLabel, PlayXTag, PlayXBoxPic, PlayX, PlayYTag, PlayYBoxPic, PlayY
     , OptionsLabel, OptionsXTag, OptionsXBoxPic, OptionsX, OptionsYTag, OptionsYBoxPic, OptionsY
@@ -1083,7 +1103,7 @@ ApplyAutoDetect() {
 SaveSettings() {
     global InGameTime, LobbyTime, GameEdit, LobbyEdit, PlayBtn, OptionsBtn, LeaveBtn
     global PlayX, PlayY, OptionsX, OptionsY, LeaveX, LeaveY, selectedHotkey, startHotkey, StartBtn, running, REG_SETTINGS
-    global audioAlert, selectedAudioAlert
+    global audioAlert, selectedAudioAlert, thankKey, ThankKeyEdit
 
     gVal := Trim(GameEdit.Value)
     lVal := Trim(LobbyEdit.Value)
@@ -1122,6 +1142,14 @@ SaveSettings() {
     }
     startHotkey := newHotkey
 
+    ; Thank Bus Driver Key
+    tKey := StrUpper(Trim(ThankKeyEdit.Value))
+    tKey := StrReplace(StrReplace(tKey, "{", ""), "}", "")
+    if (tKey = "")
+        tKey := "B"
+    ThankKeyEdit.Value := tKey
+    thankKey := tKey
+
     InGameTime := gameMinutes * 60 * 1000
     LobbyTime := lobbySeconds * 1000
     PlayBtn := [Integer(pX), Integer(pY)]
@@ -1142,6 +1170,7 @@ SaveSettings() {
         RegWrite(lobbySeconds, "REG_DWORD", REG_SETTINGS, "LobbySeconds")
         RegWrite(newHotkey, "REG_SZ", REG_SETTINGS, "Hotkey")
         RegWrite(audioAlert, "REG_DWORD", REG_SETTINGS, "AudioAlert")
+        RegWrite(thankKey, "REG_SZ", REG_SETTINGS, "ThankKey")
     }
 
     ; Update Start button graphic with new hotkey
@@ -1154,9 +1183,11 @@ SaveSettings() {
 }
 
 ResetSettings() {
-    global GameEdit, LobbyEdit, REG_SETTINGS, totalRounds, initTotalRuntimeSec, sessionActiveSec, activeStartTick, running
+    global GameEdit, LobbyEdit, ThankKeyEdit, thankKey, REG_SETTINGS, totalRounds, initTotalRuntimeSec, sessionActiveSec, activeStartTick, running
     GameEdit.Value := "8"
     LobbyEdit.Value := "15"
+    ThankKeyEdit.Value := "B"
+    thankKey := "B"
     SelectKey("F8")
     SelectAudioAlert(1)
     ApplyAutoDetect()
@@ -1167,6 +1198,7 @@ ResetSettings() {
     try {
         RegWrite(savedTotalR, "REG_DWORD", REG_SETTINGS, "TotalRounds")
         RegWrite(savedTotalSec, "REG_DWORD", REG_SETTINGS, "TotalRuntimeSec")
+        RegWrite("B", "REG_SZ", REG_SETTINGS, "ThankKey")
     }
     SaveSettings()
 }
@@ -1443,6 +1475,53 @@ DoLeaveAction() {
     }
 }
 
+ThankBusDriver() {
+    global thankKey, smartRestore, running
+    if !running
+        return
+
+    key := Trim(thankKey)
+    if (key = "" || StrUpper(key) = "NONE" || StrUpper(key) = "OFF")
+        return
+
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return
+
+    userHwnd := 0
+    savedX := 0, savedY := 0
+
+    if (smartRestore && fnHwnd) {
+        userHwnd := WinActive("A")
+        CoordMode "Mouse", "Screen"
+        MouseGetPos &savedX, &savedY
+    }
+
+    if fnHwnd {
+        ForceWinActivate(fnHwnd)
+        Sleep 150
+    }
+
+    if WinActive("ahk_id " fnHwnd) {
+        sendKey := (StrLen(key) == 1) ? StrLower(key) : key
+        SendEvent "{" sendKey " down}"
+        Sleep 100
+        SendEvent "{" sendKey " up}"
+        AddLog("🙏 Thanked the Battle Bus driver (Key: " StrUpper(key) ")")
+        ToolTip "🙏 Thanked bus driver! (" StrUpper(key) ")"
+        SetTimer () => ToolTip(), -2500
+    }
+
+    if (smartRestore && fnHwnd && userHwnd && userHwnd != fnHwnd) {
+        Sleep 250
+        if WinExist("ahk_id " userHwnd)
+            ForceWinActivate(userHwnd)
+        CoordMode "Mouse", "Screen"
+        MouseMove savedX, savedY, 0
+    }
+}
+
 WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableAntiAfk := false) {
     global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText
     phase := label
@@ -1508,6 +1587,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
         ; Early loading exit: if Battle Bus is detected early during match loading screen
         if (phase = "Match loading..." && DetectBusActive()) {
             AddLog("🚌 Battle Bus detected early during loading screen")
+            ThankBusDriver()
             busJumpTick := A_TickCount + 13000
             matchEndTick := 0
             afkStatusText := ""
@@ -1772,9 +1852,9 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     ; Scan for green bus icon
                     if (!busFoundTick && DetectBusActive()) {
                         busFoundTick := A_TickCount
-                        ; Wait 22 seconds from doors open (jumps at ~14s remaining on 36s bus)
                         jumpScheduledTick := busFoundTick + 13000
                         AddLog("🚌 Battle Bus doors open — jump scheduled in 13s")
+                        ThankBusDriver()
                     } else if (!busFoundTick && (A_TickCount - busWaitStartTick >= 13000)) {
                         ; Safety fallback: triggers after 15s in-match if icon was completely missed after the 2-minute loading phase
                         busFoundTick := A_TickCount
@@ -1785,7 +1865,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     ; Live countdown tooltip so the user can see exact seconds remaining
                     if (busFoundTick && jumpScheduledTick && A_TickCount < jumpScheduledTick) {
                         remSec := Max(0, Ceil((jumpScheduledTick - A_TickCount) / 1000))
-                        ToolTip "🚌 Battle Bus doors open! Jumping in " remSec "s..."
+                        ToolTip "🚌 Bus doors open (Driver thanked)! Jumping in " remSec "s..."
                     } else if (!busFoundTick) {
                         ToolTip "⏳ Anti-AFK: Waiting for Battle Bus green doors icon..."
                     }
