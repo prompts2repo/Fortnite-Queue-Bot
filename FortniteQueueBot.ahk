@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.7)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.8)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -32,21 +32,14 @@ initHotkey    := RegRead(REG_SETTINGS, "Hotkey", "F8")
 if !(initHotkey = "F8" || initHotkey = "L" || initHotkey = "9")
     initHotkey := "F8"
 
-initSmartRestore := Integer(RegRead(REG_SETTINGS, "SmartRestore", 0))
-if !(initSmartRestore = 0 || initSmartRestore = 1)
-    initSmartRestore := 0
-
 initAudioAlert   := Integer(RegRead(REG_SETTINGS, "AudioAlert", 1))
 if !(initAudioAlert = 0 || initAudioAlert = 1)
     initAudioAlert := 1
 
-initSquadAutoLeave := Integer(RegRead(REG_SETTINGS, "SquadAutoLeave", 0))
-if !(initSquadAutoLeave = 0 || initSquadAutoLeave = 1)
-    initSquadAutoLeave := 0
-
-initAntiAfk := Integer(RegRead(REG_SETTINGS, "AntiAfk", 1))
-if !(initAntiAfk = 0 || initAntiAfk = 1)
-    initAntiAfk := 1
+; Permanent core features (always active)
+smartRestore   := 1
+squadAutoLeave := 1
+antiAfk        := 1
 
 ; Load persisted lifetime statistics across all sessions
 initTotalRounds     := Integer(RegRead(REG_SETTINGS, "TotalRounds", 0))
@@ -74,14 +67,8 @@ gameStartTick := 0
 currentPage := "home"
 startHotkey := initHotkey
 selectedHotkey := initHotkey
-smartRestore := initSmartRestore
-selectedSmartRestore := initSmartRestore
 audioAlert := initAudioAlert
 selectedAudioAlert := initAudioAlert
-squadAutoLeave := initSquadAutoLeave
-selectedSquadAutoLeave := initSquadAutoLeave
-antiAfk := initAntiAfk
-selectedAntiAfk := initAntiAfk
 busJumpTick := 0
 matchEndTick := 0
 afkStatusText := ""
@@ -178,7 +165,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.7", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.8", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -235,24 +222,6 @@ hPillActive_L    := CreateRoundedHBitmap(52, 34, 8, 0xFF7C3AED, 0, 0, "L", "Sego
 hPillInactive_L  := CreateRoundedHBitmap(52, 34, 8, 0xFF182030, 0xFF2B374E, 1, "L", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF131926)
 hPillActive_9    := CreateRoundedHBitmap(52, 34, 8, 0xFF7C3AED, 0, 0, "9", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF131926)
 hPillInactive_9  := CreateRoundedHBitmap(52, 34, 8, 0xFF182030, 0xFF2B374E, 1, "9", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF131926)
-
-; Smart Multitasking pill buttons
-hPillActive_SmartOn    := CreateRoundedHBitmap(66, 28, 6, 0xFF10B981, 0, 0, "ENABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_SmartOn  := CreateRoundedHBitmap(66, 28, 6, 0xFF182030, 0xFF2B374E, 1, "ENABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
-hPillActive_SmartOff   := CreateRoundedHBitmap(68, 28, 6, 0xFFE11D48, 0, 0, "DISABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_SmartOff := CreateRoundedHBitmap(68, 28, 6, 0xFF182030, 0xFF2B374E, 1, "DISABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
-
-; Squad Auto-Leave pill buttons
-hPillActive_SquadOn    := CreateRoundedHBitmap(66, 28, 6, 0xFF10B981, 0, 0, "ENABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_SquadOn  := CreateRoundedHBitmap(66, 28, 6, 0xFF182030, 0xFF2B374E, 1, "ENABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
-hPillActive_SquadOff   := CreateRoundedHBitmap(68, 28, 6, 0xFFE11D48, 0, 0, "DISABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_SquadOff := CreateRoundedHBitmap(68, 28, 6, 0xFF182030, 0xFF2B374E, 1, "DISABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
-
-; Anti-AFK Simulation pill buttons
-hPillActive_AntiAfkOn    := CreateRoundedHBitmap(66, 28, 6, 0xFF10B981, 0, 0, "ENABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_AntiAfkOn  := CreateRoundedHBitmap(66, 28, 6, 0xFF182030, 0xFF2B374E, 1, "ENABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
-hPillActive_AntiAfkOff   := CreateRoundedHBitmap(68, 28, 6, 0xFFE11D48, 0, 0, "DISABLED", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
-hPillInactive_AntiAfkOff := CreateRoundedHBitmap(68, 28, 6, 0xFF182030, 0xFF2B374E, 1, "DISABLED", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF131926)
 
 ; Audio Pre-alert pill buttons
 hPillActive_AudioOn    := CreateRoundedHBitmap(66, 28, 6, 0xFF7C3AED, 0, 0, "BEEP ON", "Segoe UI", 8, 0xFFFFFFFF, true, 0xFF131926)
@@ -447,8 +416,8 @@ FooterPic := AddCustomPicture("x30 y472 w640 h44", hFooterStrip)
 HomeHint := MainGui.AddText("x30 y484 w640 h20 Background101520 c8E9AA8 Center", "[ " StrUpper(startHotkey) " ]  START / STOP   •   [ F7 ]  BYPASS   •   [ F9 ]  COPY COORDS   •   [ F10 ]  EXIT")
 HomeHint.SetFont("s8 Bold", "Segoe UI")
 
-; Multitasking Indicator Line
-HomeMultitaskTag := MainGui.AddText("x30 y524 w640 h20 Background0B0E14 c8E9AA8 Center", "⚡ SMART MULTITASKING: DISABLED  (Enable in Settings to use PC during matches)")
+; Multitasking & Safety Indicator Line
+HomeMultitaskTag := MainGui.AddText("x30 y524 w640 h20 Background0B0E14 c10B981 Center", "⚡ SMART MULTITASKING   •   🛡 SQUAD AUTO-LEAVE   •   🎮 ANTI-AFK SIM")
 HomeMultitaskTag.SetFont("s8 Bold", "Segoe UI")
 
 HomeControls := [HeroPic, StatusStripe, StatusEyebrow, StatusDot, StatusText, PhaseText, Divider, TimerLabel, TimerText, TimerSub
@@ -506,54 +475,21 @@ KeyBtn_9 := AddCustomPicture("x556 y140 w52 h34 Hidden", initHotkey = "9" ? hPil
 KeyBtn_9.OnEvent("Click", (*) => SelectKey("9"))
 ClickableHwnds[KeyBtn_9.Hwnd] := true
 
-; Card 2: Smart Multitasking, Anti-AFK & Safety Controls
+; Card 2: Audio & Notification Alerts
 Card2Pic := AddCustomPicture("x30 y194 w640 h94 Hidden", hSettingsCard2)
-MultiHead := MainGui.AddText("x50 y204 w580 h18 Background131926 cF8FAFC Hidden", "AUTOMATION, ANTI-AFK && SAFETY CONTROLS")
+MultiHead := MainGui.AddText("x50 y204 w580 h18 Background131926 cF8FAFC Hidden", "AUDIO && NOTIFICATION ALERTS")
 MultiHead.SetFont("s9 Bold", "Segoe UI")
-MultiSub := MainGui.AddText("x50 y222 w580 h16 Background131926 c8E9AA8 Hidden", "Smart window restore, Squad Auto-Leave, Anti-AFK simulation, and Audio alerts.")
+MultiSub := MainGui.AddText("x50 y222 w580 h16 Background131926 c8E9AA8 Hidden", "Audible cues and sound alerts for matchmaking events, countdowns, and phase changes.")
 MultiSub.SetFont("s8", "Segoe UI")
 
-; Smart Mode Toggle Pills (Col 1)
-SmartLabel := MainGui.AddText("x48 y240 w136 h14 Background131926 c8E9AA8 Hidden", "SMART MODE")
-SmartLabel.SetFont("s8 Bold", "Segoe UI")
-SmartBtn_On := AddCustomPicture("x48 y256 w66 h28 Hidden", initSmartRestore = 1 ? hPillActive_SmartOn : hPillInactive_SmartOn)
-SmartBtn_On.OnEvent("Click", (*) => SelectSmartRestore(1))
-ClickableHwnds[SmartBtn_On.Hwnd] := true
-
-SmartBtn_Off := AddCustomPicture("x116 y256 w68 h28 Hidden", initSmartRestore = 0 ? hPillActive_SmartOff : hPillInactive_SmartOff)
-SmartBtn_Off.OnEvent("Click", (*) => SelectSmartRestore(0))
-ClickableHwnds[SmartBtn_Off.Hwnd] := true
-
-; Squad Auto-Leave Toggle Pills (Col 2)
-SquadLabel := MainGui.AddText("x196 y240 w136 h14 Background131926 c8E9AA8 Hidden", "SQUAD AUTO-LEAVE")
-SquadLabel.SetFont("s8 Bold", "Segoe UI")
-SquadBtn_On := AddCustomPicture("x196 y256 w66 h28 Hidden", initSquadAutoLeave = 1 ? hPillActive_SquadOn : hPillInactive_SquadOn)
-SquadBtn_On.OnEvent("Click", (*) => SelectSquadAutoLeave(1))
-ClickableHwnds[SquadBtn_On.Hwnd] := true
-
-SquadBtn_Off := AddCustomPicture("x264 y256 w68 h28 Hidden", initSquadAutoLeave = 0 ? hPillActive_SquadOff : hPillInactive_SquadOff)
-SquadBtn_Off.OnEvent("Click", (*) => SelectSquadAutoLeave(0))
-ClickableHwnds[SquadBtn_Off.Hwnd] := true
-
-; Anti-AFK Simulation Toggle Pills (Col 3)
-AntiAfkLabel := MainGui.AddText("x344 y240 w136 h14 Background131926 c8E9AA8 Hidden", "ANTI-AFK SIM")
-AntiAfkLabel.SetFont("s8 Bold", "Segoe UI")
-AntiAfkBtn_On := AddCustomPicture("x344 y256 w66 h28 Hidden", initAntiAfk = 1 ? hPillActive_AntiAfkOn : hPillInactive_AntiAfkOn)
-AntiAfkBtn_On.OnEvent("Click", (*) => SelectAntiAfk(1))
-ClickableHwnds[AntiAfkBtn_On.Hwnd] := true
-
-AntiAfkBtn_Off := AddCustomPicture("x412 y256 w68 h28 Hidden", initAntiAfk = 0 ? hPillActive_AntiAfkOff : hPillInactive_AntiAfkOff)
-AntiAfkBtn_Off.OnEvent("Click", (*) => SelectAntiAfk(0))
-ClickableHwnds[AntiAfkBtn_Off.Hwnd] := true
-
-; Audio Pre-alert Toggle Pills (Col 4)
-AudioLabel := MainGui.AddText("x492 y240 w136 h14 Background131926 c8E9AA8 Hidden", "AUDIO ALERTS")
+; Audio Pre-alert Toggle Pills (Col 1, leaving the remaining card area open for future options)
+AudioLabel := MainGui.AddText("x50 y240 w136 h14 Background131926 c8E9AA8 Hidden", "AUDIO ALERTS")
 AudioLabel.SetFont("s8 Bold", "Segoe UI")
-AudioBtn_On := AddCustomPicture("x492 y256 w66 h28 Hidden", initAudioAlert = 1 ? hPillActive_AudioOn : hPillInactive_AudioOn)
+AudioBtn_On := AddCustomPicture("x50 y256 w66 h28 Hidden", initAudioAlert = 1 ? hPillActive_AudioOn : hPillInactive_AudioOn)
 AudioBtn_On.OnEvent("Click", (*) => SelectAudioAlert(1))
 ClickableHwnds[AudioBtn_On.Hwnd] := true
 
-AudioBtn_Off := AddCustomPicture("x560 y256 w62 h28 Hidden", initAudioAlert = 0 ? hPillActive_AudioOff : hPillInactive_AudioOff)
+AudioBtn_Off := AddCustomPicture("x120 y256 w62 h28 Hidden", initAudioAlert = 0 ? hPillActive_AudioOff : hPillInactive_AudioOff)
 AudioBtn_Off.OnEvent("Click", (*) => SelectAudioAlert(0))
 ClickableHwnds[AudioBtn_Off.Hwnd] := true
 
@@ -706,7 +642,7 @@ SettingsHint.SetFont("s8", "Segoe UI")
 SettingsControls := [Card1Pic, TimingHead, TimingSub, GameLabel, GameBoxPic, GameEdit, GameUnit
     , LobbyLabel, LobbyBoxPic, LobbyEdit, LobbyUnit
     , HotkeyLabel, KeyBtn_F8, KeyBtn_L, KeyBtn_9
-    , Card2Pic, MultiHead, MultiSub, SmartLabel, SmartBtn_On, SmartBtn_Off, SquadLabel, SquadBtn_On, SquadBtn_Off, AntiAfkLabel, AntiAfkBtn_On, AntiAfkBtn_Off, AudioLabel, AudioBtn_On, AudioBtn_Off
+    , Card2Pic, MultiHead, MultiSub, AudioLabel, AudioBtn_On, AudioBtn_Off
     , Card3Pic, CoordHead, CoordSub, PresetLbl, Btn_1080p, Btn_1440p, Btn_4K, Btn_Auto, PresetHint
     , PlayLabel, PlayXTag, PlayXBoxPic, PlayX, PlayYTag, PlayYBoxPic, PlayY
     , OptionsLabel, OptionsXTag, OptionsXBoxPic, OptionsX, OptionsYTag, OptionsYBoxPic, OptionsY
@@ -1044,36 +980,12 @@ SelectKey(key) {
     SetCtrlBitmap(KeyBtn_9,  key = "9"  ? hPillActive_9  : hPillInactive_9)
 }
 
-SelectSmartRestore(val) {
-    global selectedSmartRestore, SmartBtn_On, SmartBtn_Off
-    global hPillActive_SmartOn, hPillInactive_SmartOn, hPillActive_SmartOff, hPillInactive_SmartOff
-    selectedSmartRestore := val
-    SetCtrlBitmap(SmartBtn_On,  val = 1 ? hPillActive_SmartOn  : hPillInactive_SmartOn)
-    SetCtrlBitmap(SmartBtn_Off, val = 0 ? hPillActive_SmartOff : hPillInactive_SmartOff)
-}
-
-SelectSquadAutoLeave(val) {
-    global selectedSquadAutoLeave, SquadBtn_On, SquadBtn_Off
-    global hPillActive_SquadOn, hPillInactive_SquadOn, hPillActive_SquadOff, hPillInactive_SquadOff
-    selectedSquadAutoLeave := val
-    SetCtrlBitmap(SquadBtn_On,  val = 1 ? hPillActive_SquadOn  : hPillInactive_SquadOn)
-    SetCtrlBitmap(SquadBtn_Off, val = 0 ? hPillActive_SquadOff : hPillInactive_SquadOff)
-}
-
 SelectAudioAlert(val) {
     global selectedAudioAlert, AudioBtn_On, AudioBtn_Off
     global hPillActive_AudioOn, hPillInactive_AudioOn, hPillActive_AudioOff, hPillInactive_AudioOff
     selectedAudioAlert := val
     SetCtrlBitmap(AudioBtn_On,  val = 1 ? hPillActive_AudioOn  : hPillInactive_AudioOn)
     SetCtrlBitmap(AudioBtn_Off, val = 0 ? hPillActive_AudioOff : hPillInactive_AudioOff)
-}
-
-SelectAntiAfk(val) {
-    global selectedAntiAfk, AntiAfkBtn_On, AntiAfkBtn_Off
-    global hPillActive_AntiAfkOn, hPillInactive_AntiAfkOn, hPillActive_AntiAfkOff, hPillInactive_AntiAfkOff
-    selectedAntiAfk := val
-    SetCtrlBitmap(AntiAfkBtn_On,  val = 1 ? hPillActive_AntiAfkOn  : hPillInactive_AntiAfkOn)
-    SetCtrlBitmap(AntiAfkBtn_Off, val = 0 ? hPillActive_AntiAfkOff : hPillInactive_AntiAfkOff)
 }
 
 DetectInitialPreset() {
@@ -1171,8 +1083,7 @@ ApplyAutoDetect() {
 SaveSettings() {
     global InGameTime, LobbyTime, GameEdit, LobbyEdit, PlayBtn, OptionsBtn, LeaveBtn
     global PlayX, PlayY, OptionsX, OptionsY, LeaveX, LeaveY, selectedHotkey, startHotkey, StartBtn, running, REG_SETTINGS
-    global smartRestore, selectedSmartRestore, audioAlert, selectedAudioAlert, squadAutoLeave, selectedSquadAutoLeave
-    global antiAfk, selectedAntiAfk
+    global audioAlert, selectedAudioAlert
 
     gVal := Trim(GameEdit.Value)
     lVal := Trim(LobbyEdit.Value)
@@ -1217,10 +1128,7 @@ SaveSettings() {
     OptionsBtn := [Integer(optX), Integer(optY)]
     LeaveBtn := [Integer(lvX), Integer(lvY)]
 
-    smartRestore := selectedSmartRestore
     audioAlert := selectedAudioAlert
-    squadAutoLeave := selectedSquadAutoLeave
-    antiAfk := selectedAntiAfk
 
     ; Persist settings in Windows Registry (no external files needed, 100% portable single EXE)
     try {
@@ -1233,10 +1141,7 @@ SaveSettings() {
         RegWrite(gameMinutes, "REG_DWORD", REG_SETTINGS, "GameMinutes")
         RegWrite(lobbySeconds, "REG_DWORD", REG_SETTINGS, "LobbySeconds")
         RegWrite(newHotkey, "REG_SZ", REG_SETTINGS, "Hotkey")
-        RegWrite(smartRestore, "REG_DWORD", REG_SETTINGS, "SmartRestore")
         RegWrite(audioAlert, "REG_DWORD", REG_SETTINGS, "AudioAlert")
-        RegWrite(squadAutoLeave, "REG_DWORD", REG_SETTINGS, "SquadAutoLeave")
-        RegWrite(antiAfk, "REG_DWORD", REG_SETTINGS, "AntiAfk")
     }
 
     ; Update Start button graphic with new hotkey
@@ -1253,9 +1158,6 @@ ResetSettings() {
     GameEdit.Value := "8"
     LobbyEdit.Value := "15"
     SelectKey("F8")
-    SelectSmartRestore(0)
-    SelectSquadAutoLeave(0)
-    SelectAntiAfk(1)
     SelectAudioAlert(1)
     ApplyAutoDetect()
     savedTotalR := totalRounds
@@ -2907,9 +2809,9 @@ UpdateUI(*) {
         prevSmart := smartRestore
         prevSquad := squadAutoLeave
         prevAntiAfk := antiAfk
-        tagText := "⚡ SMART: " (smartRestore ? "ON" : "OFF") "   •   🛡 SQUAD: " (squadAutoLeave ? "ON" : "OFF") "   •   🎮 ANTI-AFK: " (antiAfk ? "ON" : "OFF")
+        tagText := "⚡ SMART MULTITASKING   •   🛡 SQUAD AUTO-LEAVE   •   🎮 ANTI-AFK SIM"
         HomeMultitaskTag.Text := tagText
-        HomeMultitaskTag.SetFont(smartRestore || squadAutoLeave || antiAfk ? "c10B981" : "c8E9AA8")
+        HomeMultitaskTag.SetFont("c10B981")
     }
 }
 

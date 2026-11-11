@@ -1,6 +1,6 @@
 # Fortnite Queue Bot 🎮
 
-[![Version](https://img.shields.io/badge/version-5.7-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
+[![Version](https://img.shields.io/badge/version-5.8-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue.svg)](https://www.microsoft.com/windows)
 [![Language](https://img.shields.io/badge/language-AutoHotkey%20v2-334455.svg)](https://www.autohotkey.com/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -56,7 +56,7 @@ An automated matchmaking and queue cycle manager for **Fortnite**, built with **
 In the **SETTINGS** tab:
 
 - **Timings**: Set match duration (minutes to stay in game) and lobby delay (seconds before readying up).
-- **Automation, Anti-AFK & Safety Controls**: Enable Smart Mode (background PC use), Squad Auto-Leave (auto-exit if teammates abandon), Anti-AFK Simulation (human-like motion and spectator escape), and audio alerts.
+- **Audio & Notification Alerts**: Enable or mute audible cues and sound alerts for matchmaking events, countdowns, and phase changes (Smart Multitasking, Squad Auto-Leave, and Anti-AFK simulation are permanently active core features).
 - **Resolution**: Click your monitor preset (`1080p`, `1440p`, `4K`, or `Auto-Detect`), or customize button coordinates manually.
 - Click **Save Settings** to persist your preferences.
 
