@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.6)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v5.7)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -178,18 +178,25 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.6", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
-hTabDashActive   := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
-hTabDashInactive := CreateRoundedHBitmap(140, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF0F131C)
-hTabSetActive    := CreateRoundedHBitmap(140, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 10, 0xFFFFFFFF, true, 0xFF0F131C)
-hTabSetInactive  := CreateRoundedHBitmap(140, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "SETTINGS", "Segoe UI", 10, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v5.7", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
+hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
+hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
+hTabSetInactive  := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "SETTINGS", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
+hTabLogsActive   := CreateRoundedHBitmap(90, 36, 10, 0xFF7C3AED, 0, 0, "LOGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
+hTabLogsInactive := CreateRoundedHBitmap(90, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "LOGS", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hMinBtn   := CreateRoundedHBitmap(32, 32, 8, 0xFF182030, 0xFF2B374E, 1, Chr(0xE921), "Segoe MDL2 Assets", 10, 0xFF8E9AA8, false, 0xFF0F131C)
 hCloseBtn := CreateRoundedHBitmap(32, 32, 8, 0xFF182030, 0xFF2B374E, 1, Chr(0xE8BB), "Segoe MDL2 Assets", 10, 0xFFFF6B81, false, 0xFF0F131C)
 
 ; Dashboard cards & buttons (Unique handles per control)
-hHeroCard    := CreateRoundedHBitmap(640, 134, 14, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
-hStatusRed   := CreateRoundedHBitmap(4, 114, 2, 0xFFEF4444, 0, 0, "", "", 0, 0, false, 0xFF131926)
-hStatusGreen := CreateRoundedHBitmap(4, 114, 2, 0xFF10B981, 0, 0, "", "", 0, 0, false, 0xFF131926)
+hHeroCard        := CreateRoundedHBitmap(640, 134, 14, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
+hStatusRed       := CreateRoundedHBitmap(4, 114, 2, 0xFFEF4444, 0, 0, "", "", 0, 0, false, 0xFF131926)
+hStatusGreen     := CreateRoundedHBitmap(4, 114, 2, 0xFF10B981, 0, 0, "", "", 0, 0, false, 0xFF131926)
+hLogsHeroCard    := CreateRoundedHBitmap(640, 72, 14, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
+hLogsStatusRed   := CreateRoundedHBitmap(4, 52, 2, 0xFFEF4444, 0, 0, "", "", 0, 0, false, 0xFF131926)
+hLogsStatusGreen := CreateRoundedHBitmap(4, 52, 2, 0xFF10B981, 0, 0, "", "", 0, 0, false, 0xFF131926)
+hCopyLogsBtn     := CreateRoundedHBitmap(140, 36, 8, 0xFF182030, 0xFF2B374E, 1, "📋   COPY LOGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0B0E14)
+hClearLogsBtn    := CreateRoundedHBitmap(110, 36, 8, 0xFF182030, 0xFF2B374E, 1, "🗑   CLEAR", "Segoe UI", 9, 0xFFE11D48, true, 0xFF0B0E14)
 hStatCard1   := CreateRoundedHBitmap(202, 84, 12, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
 hStatCard2   := CreateRoundedHBitmap(202, 84, 12, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
 hStatCard3   := CreateRoundedHBitmap(202, 84, 12, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
@@ -332,13 +339,17 @@ VersionBadge.OnEvent("Click", (*) => Run("https://github.com/prompts2repo/Fortni
 ClickableHwnds[VersionBadge.Hwnd] := true
 
 ; Navigation Tabs
-NavHome := AddCustomPicture("x275 y12 w140 h36", hTabDashActive)
+NavHome := AddCustomPicture("x256 y12 w108 h36", hTabDashActive)
 NavHome.OnEvent("Click", (*) => ShowPage("home"))
 ClickableHwnds[NavHome.Hwnd] := true
 
-NavSettings := AddCustomPicture("x425 y12 w140 h36", hTabSetInactive)
+NavSettings := AddCustomPicture("x372 y12 w108 h36", hTabSetInactive)
 NavSettings.OnEvent("Click", (*) => ShowPage("settings"))
 ClickableHwnds[NavSettings.Hwnd] := true
+
+NavLogs := AddCustomPicture("x488 y12 w90 h36", hTabLogsInactive)
+NavLogs.OnEvent("Click", (*) => ShowPage("logs"))
+ClickableHwnds[NavLogs.Hwnd] := true
 
 ; Window Control Buttons
 MinBtn := AddCustomPicture("x616 y14 w32 h32", hMinBtn)
@@ -363,7 +374,7 @@ StatusDot := MainGui.AddText("x58 y106 w18 h28 Background131926 cEF4444", "●")
 StatusDot.SetFont("s16 Bold", "Segoe UI")
 StatusText := MainGui.AddText("x80 y104 w260 h30 Background131926 cF8FAFC", "STOPPED")
 StatusText.SetFont("s16 Bold", "Segoe UI")
-PhaseText := MainGui.AddText("x58 y136 w310 h56 Background131926 c94A3B8", "Ready to queue. Press Start or hit " StrUpper(startHotkey) " to begin automated matchmaking.")
+PhaseText := MainGui.AddText("x58 y136 w310 h56 Background131926 c94A3B8", "Ready to queue. Press Start or hit " StrUpper(startHotkey) ".")
 PhaseText.SetFont("s9", "Segoe UI")
 
 Divider := MainGui.AddText("x390 y84 w1 h114 Background1E2738")
@@ -703,6 +714,58 @@ SettingsControls := [Card1Pic, TimingHead, TimingSub, GameLabel, GameBoxPic, Gam
     , SaveBtn, ResetBtn, ResetStatsBtn, SettingsHint]
 
 ; ==========================================================
+; PAGE 3: MATCH LOGS
+; ==========================================================
+
+; Mini-Hero Card with Live Cycle Countdown
+LogsHeroPic := AddCustomPicture("x30 y74 w640 h72 Hidden", hLogsHeroCard)
+LogsStatusStripe := AddCustomPicture("x44 y84 w4 h52 Hidden", hLogsStatusRed)
+
+LogsStatusEyebrow := MainGui.AddText("x58 y84 w240 h14 Background131926 c8E9AA8 Hidden", "SYSTEM STATUS")
+LogsStatusEyebrow.SetFont("s7 Bold", "Segoe UI")
+LogsStatusDot := MainGui.AddText("x58 y99 w14 h20 Background131926 cEF4444 Hidden", "●")
+LogsStatusDot.SetFont("s11 Bold", "Segoe UI")
+LogsStatusText := MainGui.AddText("x74 y97 w240 h22 Background131926 cF8FAFC Hidden", "STOPPED")
+LogsStatusText.SetFont("s11 Bold", "Segoe UI")
+LogsPhaseText := MainGui.AddText("x58 y121 w320 h18 Background131926 c94A3B8 Hidden", "Ready to queue.")
+LogsPhaseText.SetFont("s8", "Segoe UI")
+
+LogsDivider := MainGui.AddText("x395 y84 w1 h52 Background1E2738 Hidden")
+
+LogsTimerLabel := MainGui.AddText("x415 y84 w230 h14 Background131926 c8E9AA8 Hidden", "CYCLE COUNTDOWN")
+LogsTimerLabel.SetFont("s7 Bold", "Segoe UI")
+LogsTimerText := MainGui.AddText("x415 y97 w230 h30 Background131926 cF8FAFC Hidden", "08:00")
+LogsTimerText.SetFont("s18 Bold", "Segoe UI")
+LogsTimerSub := MainGui.AddText("x415 y127 w230 h14 Background131926 c566273 Hidden", "Next match trigger / return timer")
+LogsTimerSub.SetFont("s7", "Segoe UI")
+
+; Match Activity Table (ListView)
+LogsList := MainGui.AddListView("x30 y154 w640 h334 Background131926 cF8FAFC -E0x200 +Report -Multi +NoSortHdr Hidden", ["TIME", "MATCH ACTIVITY / EVENT"])
+LogsList.SetFont("s9", "Segoe UI")
+try DllCall("uxtheme\SetWindowTheme", "Ptr", LogsList.Hwnd, "WStr", "DarkMode_Explorer", "Ptr", 0)
+LogsList.ModifyCol(1, 95)
+LogsList.ModifyCol(2, 520)
+
+; Action Buttons & Stats
+CopyLogsBtn := AddCustomPicture("x30 y496 w140 h36 Hidden", hCopyLogsBtn)
+CopyLogsBtn.OnEvent("Click", (*) => CopyMatchLogs())
+ClickableHwnds[CopyLogsBtn.Hwnd] := true
+
+ClearLogsBtn := AddCustomPicture("x178 y496 w110 h36 Hidden", hClearLogsBtn)
+ClearLogsBtn.OnEvent("Click", (*) => ClearMatchLogs())
+ClickableHwnds[ClearLogsBtn.Hwnd] := true
+
+LogsCountText := MainGui.AddText("x300 y505 w370 h20 Background0B0E14 c8E9AA8 Right Hidden", "0 events recorded in current match")
+LogsCountText.SetFont("s8 Bold", "Segoe UI")
+
+LogsHint := MainGui.AddText("x30 y538 w640 h16 Background0B0E14 c566273 Center Hidden", "Logs automatically clear when starting a new match queue.")
+LogsHint.SetFont("s8", "Segoe UI")
+
+LogsControls := [LogsHeroPic, LogsStatusStripe, LogsStatusEyebrow, LogsStatusDot, LogsStatusText, LogsPhaseText
+    , LogsDivider, LogsTimerLabel, LogsTimerText, LogsTimerSub
+    , LogsList, CopyLogsBtn, ClearLogsBtn, LogsCountText, LogsHint]
+
+; ==========================================================
 ; Window Events & Dragging
 ; ==========================================================
 MainGui.OnEvent("Close", (*) => ExitApp())
@@ -720,7 +783,7 @@ WM_NCHITTEST(wParam, lParam, msg, hwnd) {
     if relY <= 60 {
         if (relX >= 26 && relX <= 240 && relY >= 14 && relY <= 48)
             return 1 ; Let Brand title & version badge receive clicks to open repository
-        if (relX >= 270 && relX <= 570) || relX >= 610
+        if (relX >= 250 && relX <= 585) || relX >= 610
             return 1 ; Let tabs and control buttons receive clicks
         return 2 ; Top header drag (HTCAPTION)
     }
@@ -728,13 +791,13 @@ WM_NCHITTEST(wParam, lParam, msg, hwnd) {
 
 OnMessage(0x201, WM_LBUTTONDOWN)
 WM_LBUTTONDOWN(wParam, lParam, msg, hwnd) {
-    global MainGui, MinBtn, CloseBtn, NavHome, NavSettings, Brand, VersionBadge
-    if (hwnd == MinBtn.Hwnd || hwnd == CloseBtn.Hwnd || hwnd == NavHome.Hwnd || hwnd == NavSettings.Hwnd || hwnd == Brand.Hwnd || hwnd == VersionBadge.Hwnd)
+    global MainGui, MinBtn, CloseBtn, NavHome, NavSettings, NavLogs, Brand, VersionBadge
+    if (hwnd == MinBtn.Hwnd || hwnd == CloseBtn.Hwnd || hwnd == NavHome.Hwnd || hwnd == NavSettings.Hwnd || hwnd == NavLogs.Hwnd || hwnd == Brand.Hwnd || hwnd == VersionBadge.Hwnd)
         return
     CoordMode "Mouse", "Window"
     MouseGetPos &mx, &my
     CoordMode "Mouse", "Screen"
-    if (my <= 60 && !(mx >= 26 && mx <= 240 && my >= 14 && my <= 48) && !(mx >= 270 && mx <= 570) && mx < 610) {
+    if (my <= 60 && !(mx >= 26 && mx <= 240 && my >= 14 && my <= 48) && !(mx >= 250 && mx <= 585) && mx < 610) {
         DllCall("user32\ReleaseCapture")
         PostMessage 0xA1, 2,,, "ahk_id " MainGui.Hwnd ; WM_NCLBUTTONDOWN, HTCAPTION
     }
@@ -786,6 +849,7 @@ F7:: {
     global running, phase, bypassMatch, audioAlert, startHotkey
     if (running && phase = "In match") {
         bypassMatch := true
+        AddLog("⚡ Match countdown bypassed manually (F7)")
         if audioAlert
             SoundBeep 1046, 150
         ToolTip "⚡ Match countdown bypassed! Leaving match..."
@@ -886,11 +950,54 @@ $Backspace:: {
 #HotIf
 
 ; ==========================================================
-; UI Navigation & Control Functions
+; UI Navigation, Log Tracking & Control Functions
 ; ==========================================================
+
+CurrentMatchLogs := []
+
+AddLog(eventText) {
+    global CurrentMatchLogs, LogsList, LogsCountText
+    curTime := FormatTime(A_Now, "HH:mm:ss")
+    CurrentMatchLogs.Push({time: curTime, event: eventText})
+    if IsSet(LogsList) {
+        rowIdx := LogsList.Add(, curTime, "  " eventText)
+        LogsList.Modify(rowIdx, "Vis")
+    }
+    if IsSet(LogsCountText) {
+        cnt := CurrentMatchLogs.Length
+        LogsCountText.Text := cnt " event" (cnt == 1 ? "" : "s") " recorded in current match"
+    }
+}
+
+ClearMatchLogs() {
+    global CurrentMatchLogs, LogsList, LogsCountText
+    CurrentMatchLogs := []
+    if IsSet(LogsList)
+        LogsList.Delete()
+    if IsSet(LogsCountText)
+        LogsCountText.Text := "0 events recorded in current match"
+}
+
+CopyMatchLogs() {
+    global CurrentMatchLogs
+    if (CurrentMatchLogs.Length == 0) {
+        ToolTip "⚠️ No logs recorded for this match yet."
+        SetTimer () => ToolTip(), -2000
+        return
+    }
+    out := "=== Fortnite Queue Bot — Match Log (" FormatTime(A_Now, "yyyy-MM-dd") ") ===`r`n"
+    for item in CurrentMatchLogs {
+        out .= "[" item.time "] " item.event "`r`n"
+    }
+    A_Clipboard := out
+    ToolTip "📋 Match logs (" CurrentMatchLogs.Length " events) copied to clipboard!"
+    SetTimer () => ToolTip(), -2500
+}
+
 ShowPage(page) {
-    global currentPage, HomeControls, SettingsControls, NavHome, NavSettings
-    global hTabDashActive, hTabDashInactive, hTabSetActive, hTabSetInactive
+    global currentPage, HomeControls, SettingsControls, LogsControls
+    global NavHome, NavSettings, NavLogs
+    global hTabDashActive, hTabDashInactive, hTabSetActive, hTabSetInactive, hTabLogsActive, hTabLogsInactive
     if (page = currentPage)
         return
     currentPage := page
@@ -898,17 +1005,33 @@ ShowPage(page) {
     if (page = "home") {
         for ctrl in SettingsControls
             ctrl.Opt("+Hidden")
+        for ctrl in LogsControls
+            ctrl.Opt("+Hidden")
         for ctrl in HomeControls
             ctrl.Opt("-Hidden")
         SetCtrlBitmap(NavHome, hTabDashActive)
         SetCtrlBitmap(NavSettings, hTabSetInactive)
-    } else {
+        SetCtrlBitmap(NavLogs, hTabLogsInactive)
+    } else if (page = "settings") {
         for ctrl in HomeControls
+            ctrl.Opt("+Hidden")
+        for ctrl in LogsControls
             ctrl.Opt("+Hidden")
         for ctrl in SettingsControls
             ctrl.Opt("-Hidden")
         SetCtrlBitmap(NavHome, hTabDashInactive)
         SetCtrlBitmap(NavSettings, hTabSetActive)
+        SetCtrlBitmap(NavLogs, hTabLogsInactive)
+    } else if (page = "logs") {
+        for ctrl in HomeControls
+            ctrl.Opt("+Hidden")
+        for ctrl in SettingsControls
+            ctrl.Opt("+Hidden")
+        for ctrl in LogsControls
+            ctrl.Opt("-Hidden")
+        SetCtrlBitmap(NavHome, hTabDashInactive)
+        SetCtrlBitmap(NavSettings, hTabSetInactive)
+        SetCtrlBitmap(NavLogs, hTabLogsActive)
     }
 }
 
@@ -1174,10 +1297,12 @@ HotkeyContext(*) {
 
 ToggleRunning(*) {
     global running, phase, phaseTick, gameStartTick, activeStartTick, sessionActiveSec, initTotalRuntimeSec, REG_SETTINGS
-    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText
+    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText, startHotkey
     bypassMatch := false
     running := !running
     if running {
+        ClearMatchLogs()
+        AddLog("▶ Auto Queue started (Key: " StrUpper(startHotkey) ")")
         phase := "Starting queue..."
         phaseTick := A_TickCount
         gameStartTick := 0
@@ -1186,6 +1311,7 @@ ToggleRunning(*) {
         activeStartTick := A_TickCount
         SetTimer MainLoop, -10
     } else {
+        AddLog("■ Auto Queue stopped")
         phase := "Stopped"
         phaseTick := A_TickCount
         matchEndTick := 0
@@ -1281,6 +1407,8 @@ MainLoop() {
     global running, PlayBtn, OptionsBtn, LeaveBtn, InGameTime, LoadTime, LobbyTime, rounds, totalRounds, REG_SETTINGS
     global phase, phaseTick, gameStartTick, matchInProgress, bypassMatch, matchEndTick
     while running {
+        ClearMatchLogs()
+        AddLog("🔍 Searching for a match...")
         phase := "Searching for a match..."
         phaseTick := A_TickCount
         UpdateUI()
@@ -1288,16 +1416,19 @@ MainLoop() {
         if !running
             return
         matchInProgress := true
+        AddLog("⏳ Match loading screen entered")
         if !WaitPhase(LoadTime, "Match loading...")
             return
         gameStartTick := A_TickCount
         matchEndTick := gameStartTick + InGameTime
         bypassMatch := false
+        AddLog("🎮 In match — cycle countdown started (" FormatTimeLeft(InGameTime) ")")
         if !WaitPhase(InGameTime, "In match", true, true, true) {
             matchEndTick := 0
             return
         }
         matchEndTick := 0
+        AddLog("🚪 Leaving match (ESC -> Options -> Return to Lobby)")
         phase := "Leaving match..."
         phaseTick := A_TickCount
         UpdateUI()
@@ -1309,6 +1440,7 @@ MainLoop() {
             try RegWrite(totalRounds, "REG_DWORD", REG_SETTINGS, "TotalRounds")
         }
         gameStartTick := 0
+        AddLog("⏳ Returned to lobby — cooldown active (" FormatTimeLeft(LobbyTime) ")")
         phase := "Lobby cooldown"
         phaseTick := A_TickCount
         UpdateUI()
@@ -1458,6 +1590,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     knockedTick := 0
     reviveStreak := 0
     lastKnockedCheckTick := 0
+    lastLoggedFnFocus := -1
     fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
 
     while A_TickCount < end {
@@ -1472,6 +1605,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
         ; Early loading exit: if Battle Bus is detected early during match loading screen
         if (phase = "Match loading..." && DetectBusActive()) {
+            AddLog("🚌 Battle Bus detected early during loading screen")
             busJumpTick := A_TickCount + 13000
             matchEndTick := 0
             afkStatusText := ""
@@ -1493,6 +1627,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             if (A_TickCount - lastSquadCheckTick >= 5000) {
                 lastSquadCheckTick := A_TickCount
                 if !CheckTeammatesPresent() {
+                    AddLog("⚠️ Squad abandoned! Leaving match early...")
                     phase := "Squad abandoned! Leaving match early..."
                     phaseTick := A_TickCount
                     UpdateUI()
@@ -1530,6 +1665,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                         if isAfkActive && WinExist(fnExe)
                             SendEvent "{w up}{a up}{s up}{d up}{Space up}"
                         isGliderKeyDown := false
+                        AddLog("⚠️ Player knocked down (DBNO) detected! Anti-AFK paused")
                         ToolTip "⚠️ Knocked down (DBNO)! Protecting AFK status..."
                         SetTimer () => ToolTip(), -3000
                     }
@@ -1548,6 +1684,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                                     afkSubPhase := "ground_patrol"
                                     nextPatrolActionTick := A_TickCount + 1000
                                 }
+                                AddLog("✨ Player revived by teammate! Resuming Anti-AFK patrol")
                                 ToolTip "✨ Revived by teammate! Resuming Anti-AFK simulation..."
                                 SetTimer () => ToolTip(), -3000
                             }
@@ -1589,8 +1726,10 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                             end := A_TickCount + 120000
                             matchEndTick := end
                             spectatorCappedCountdown := true
+                            AddLog("👀 Player eliminated — Spectator mode active (countdown reduced to 2m)")
                             ToolTip "👀 Spectator mode detected! Inputs paused, countdown reduced to 2m"
                         } else {
+                            AddLog("👀 Player eliminated — Spectator mode active (" Max(0, Ceil(remMs / 1000)) "s remaining)")
                             ToolTip "👀 Spectator mode detected! Inputs paused (" Max(0, Ceil(remMs / 1000)) "s remaining)"
                         }
                         SetTimer () => ToolTip(), -3500
@@ -1610,6 +1749,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                             afkSubPhase := "ground_patrol"
                             nextPatrolActionTick := A_TickCount + 500
                         }
+                        AddLog("✨ Player rebooted! Resuming Anti-AFK patrol")
                         ToolTip "✨ Rebooted! Resuming Anti-AFK simulation..."
                         SetTimer () => ToolTip(), -3000
                     }
@@ -1628,10 +1768,24 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
         ; Anti-AFK Engine: Spectator Detection & Motion Simulator
         ; ======================================================
         if (isAfkActive) {
+            ; Window focus tracking for Anti-AFK logging
+            curFnFocus := WinActive(fnExe) ? 1 : 0
+            if (lastLoggedFnFocus != -1 && curFnFocus != lastLoggedFnFocus) {
+                if (curFnFocus == 0)
+                    AddLog("⏸️ Anti-AFK paused (Fortnite window not focused)")
+                else
+                    AddLog("▶️ Anti-AFK resumed (Fortnite window focused)")
+            }
+            lastLoggedFnFocus := curFnFocus
+
             ; 1. Teammate Status Monitoring (every 1000ms)
             if (A_TickCount - lastTeamCheckTick >= 1000) {
                 lastTeamCheckTick := A_TickCount
+                wasTeammateDead := teammateDeadConfirmed
                 CheckTeammatesStatus(&teammateDeadConfirmed, &initialCaptured, initialSlots)
+                if (!wasTeammateDead && teammateDeadConfirmed) {
+                    AddLog("💀 Teammate confirmed eliminated")
+                }
             }
 
             ; 2. Spectator Eye Detection (requires teammateDeadConfirmed == true AND confirmed over 2 checks)
@@ -1651,6 +1805,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     } else {
                         spectatorEyeStreak++
                         if (spectatorEyeStreak >= 2) {
+                            AddLog("👀 Teammate spectating detected! Emergency leave initiated")
                             phase := "Spectator detected! Leaving match..."
                             phaseTick := A_TickCount
                             UpdateUI()
@@ -1678,10 +1833,11 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 }
                 if WinActive(fnExe) {
                     Sleep 150
-                    SmoothMouseMoveRel(0, -2300, 500)
+                    SmoothMouseMoveRel(0, -2400, 500)
                 }
                 afkSubPhase := "ground_patrol"
                 nextPatrolActionTick := A_TickCount + 1000
+                AddLog("🛬 Touchdown confirmed — Anti-AFK ground patrol active")
                 ToolTip "🛬 Landed! Anti-AFK ground patrol active."
                 SetTimer () => ToolTip(), -3000
             }
@@ -1716,10 +1872,12 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                         busFoundTick := A_TickCount
                         ; Wait 22 seconds from doors open (jumps at ~14s remaining on 36s bus)
                         jumpScheduledTick := busFoundTick + 13000
+                        AddLog("🚌 Battle Bus doors open — jump scheduled in 13s")
                     } else if (!busFoundTick && (A_TickCount - busWaitStartTick >= 13000)) {
                         ; Safety fallback: triggers after 15s in-match if icon was completely missed after the 2-minute loading phase
                         busFoundTick := A_TickCount
                         jumpScheduledTick := A_TickCount + 100
+                        AddLog("🚌 Battle Bus timer fallback — executing jump")
                     }
 
                     ; Live countdown tooltip so the user can see exact seconds remaining
@@ -1732,6 +1890,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
                     ; Execute bus jump and dive toward landing zone
                     if (jumpScheduledTick && A_TickCount >= jumpScheduledTick) {
+                        AddLog("⚡ Jumping from Battle Bus — diving toward landing zone")
                         ToolTip "⚡ Jumping from bus! Diving toward landing zone..."
                         SendEvent "{Space down}"
                         Sleep 150
@@ -1756,10 +1915,11 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                         Sleep 150
 
                         ; Pitch camera back upward to level horizon (counteract the initial dive tilt)
-                        SmoothMouseMoveRel(0, -2300, 500)
+                        SmoothMouseMoveRel(0, -2400, 500)
 
                         afkSubPhase := "ground_patrol"
                         nextPatrolActionTick := A_TickCount + 1000
+                        AddLog("🛬 Touchdown confirmed — Anti-AFK ground patrol active")
                         ToolTip "🛬 Landed! Anti-AFK ground patrol active."
                         SetTimer () => ToolTip(), -3000
                     } else {
@@ -2436,9 +2596,11 @@ VerifyLobbyArrival() {
     phase := "Verifying lobby arrival..."
     phaseTick := A_TickCount
     UpdateUI()
+    AddLog("🔍 Verifying lobby arrival...")
 
     ; Initial check
     if DetectLobbyActive(true) {
+        AddLog("✅ Returned to lobby successfully!")
         ToolTip "✅ Returned to lobby successfully!"
         SetTimer () => ToolTip(), -2500
         return true
@@ -2456,6 +2618,7 @@ VerifyLobbyArrival() {
         phase := "Lobby not found! Retrying exit (" retryIndex "/" maxRetries ")..."
         phaseTick := A_TickCount
         UpdateUI()
+        AddLog("⚠️ Lobby not detected! Re-sending leave command (" retryIndex "/" maxRetries ")")
 
         if audioAlert
             SoundBeep 750, 250
@@ -2471,6 +2634,7 @@ VerifyLobbyArrival() {
 
         ; Check again if we reached lobby
         if DetectLobbyActive(true) {
+            AddLog("✅ Lobby detected after retry (" retryIndex "/" maxRetries ")!")
             ToolTip "✅ Lobby detected after retry (" retryIndex "/" maxRetries ")!"
             SetTimer () => ToolTip(), -3000
             return true
@@ -2481,6 +2645,7 @@ VerifyLobbyArrival() {
     phase := "Sending recovery ESC..."
     phaseTick := A_TickCount
     UpdateUI()
+    AddLog("⚠️ Lobby not detected after 3 retries — sending recovery ESC")
     if audioAlert
         SoundBeep 600, 300
     ToolTip "⚠️ Lobby not detected after 3 retries. Sending recovery ESC before continuing..."
@@ -2609,6 +2774,7 @@ UpdateUI(*) {
     global SessionTimeValue, TotalRoundsValue, TotalRuntimeValue
     global StartBtn, HomeHint, startHotkey, hStatusRed, hStatusGreen, HomeMultitaskTag, smartRestore, squadAutoLeave, antiAfk, afkStatusText
     global initTotalRuntimeSec, sessionActiveSec, activeStartTick, REG_SETTINGS
+    global LogsStatusStripe, LogsStatusDot, LogsStatusText, LogsPhaseText, LogsTimerText, hLogsStatusGreen, hLogsStatusRed
 
     static prevRunning := -1
     static prevPhase := ""
@@ -2641,14 +2807,20 @@ UpdateUI(*) {
         prevRunning := running
         if running {
             SetCtrlBitmap(StatusStripe, hStatusGreen)
+            SetCtrlBitmap(LogsStatusStripe, hLogsStatusGreen)
             StatusDot.SetFont("c10B981")
+            LogsStatusDot.SetFont("c10B981")
             StatusText.Text := "QUEUE ACTIVE"
+            LogsStatusText.Text := "QUEUE ACTIVE"
             hBmp := MakeStartBtnBmp(true, startHotkey)
             SetCtrlBitmap(StartBtn, hBmp, true)
         } else {
             SetCtrlBitmap(StatusStripe, hStatusRed)
+            SetCtrlBitmap(LogsStatusStripe, hLogsStatusRed)
             StatusDot.SetFont("cEF4444")
+            LogsStatusDot.SetFont("cEF4444")
             StatusText.Text := "STOPPED"
+            LogsStatusText.Text := "STOPPED"
             hBmp := MakeStartBtnBmp(false, startHotkey)
             SetCtrlBitmap(StartBtn, hBmp, true)
         }
@@ -2658,11 +2830,12 @@ UpdateUI(*) {
     if (running && phase = "In match" && antiAfk) {
         currentPhaseText := "In match`n" . (afkStatusText ? afkStatusText : "🎮 Ground patrol active")
     } else {
-        currentPhaseText := running ? phase : ("Ready to queue. Press Start or hit " StrUpper(startHotkey) " to begin automated matchmaking.")
+        currentPhaseText := running ? phase : ("Ready to queue. Press Start or hit " StrUpper(startHotkey) ".")
     }
     if (currentPhaseText != prevPhase) {
         prevPhase := currentPhaseText
         PhaseText.Text := currentPhaseText
+        LogsPhaseText.Text := StrReplace(currentPhaseText, "`n", " • ")
     }
 
     ; Countdown timer text
@@ -2686,6 +2859,7 @@ UpdateUI(*) {
     if (curTimer != prevTimer) {
         prevTimer := curTimer
         TimerText.Text := curTimer
+        LogsTimerText.Text := curTimer
     }
 
     ; Metric Cards

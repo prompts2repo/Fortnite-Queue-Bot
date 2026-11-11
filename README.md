@@ -1,6 +1,6 @@
 # Fortnite Queue Bot 🎮
 
-[![Version](https://img.shields.io/badge/version-5.6-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
+[![Version](https://img.shields.io/badge/version-5.7-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue.svg)](https://www.microsoft.com/windows)
 [![Language](https://img.shields.io/badge/language-AutoHotkey%20v2-334455.svg)](https://www.autohotkey.com/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -19,6 +19,7 @@ An automated matchmaking and queue cycle manager for **Fortnite**, built with **
 
 ## 🌟 Key Features
 
+- **Dedicated Match Activity Log Tab**: A full-featured **LOGS** page displaying a live, chronological 2-column event table (`TIME` and `MATCH ACTIVITY / EVENT`). Includes a synchronized top-bar **Cycle Countdown** for instant correlation, one-click **Copy Logs** to clipboard, manual **Clear**, and automatic clearing when starting a new match queue to keep records clean and focused strictly on the current round.
 - **Real-Time Dashboard Engine Telemetry**: Displays live Anti-AFK engine status under the **SYSTEM STATUS** card every 250ms (`🎮 Ground patrol active`, `⏸️ Paused (Fortnite window not focused)`, `⚠️ Paused (Knocked down / DBNO detected)`, `👀 Paused (Spectator mode detected)`, `🚌 Bus doors open: jumping in Xs`, `🛬 Diving: landing in Xs`, `✨ Revived! Resuming patrol`), giving total visibility into bot operations.
 - **Local Knocked Down (DBNO) & Revive Detection**: Visually monitors the local player's bleed-out bar (`#BA2660` / `#DC2626`) using downward cluster sampling. Automatically releases held WASD keys when downed and tracks genuine teammate revives (health restored to green for >3.5s) to seamlessly resume ground patrol.
 - **Dual-Banner Spectator Recognition & Stutter-Free Motion**: High-performance dual-region grid sampler verifying both the white `"SPECTATING"` banner (`X: 0.40..0.54`, `Y: 0.017..0.057`) and lime-yellow teammate name (`#DFE02B`). Completely immune to compass degree markings, floor tiles, player skin boots, and quickbar keys. Mouse panning uses pure minimum-jerk mathematics with 1ms multimedia timers for silky smooth, stutter-free 60 FPS motion.
