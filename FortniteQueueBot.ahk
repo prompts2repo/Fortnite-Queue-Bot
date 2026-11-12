@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.0)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.3)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -77,6 +77,8 @@ selectedAudioAlert := initAudioAlert
 busJumpTick := 0
 matchEndTick := 0
 afkStatusText := ""
+isEmergencyLeave := false
+teammateDeadConfirmed := false
 
 ; Theme Colors
 BG         := "0B0E14"   ; Midnight black background
@@ -170,7 +172,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.0", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.3", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1223,8 +1225,9 @@ HotkeyContext(*) {
 
 ToggleRunning(*) {
     global running, phase, phaseTick, gameStartTick, activeStartTick, sessionActiveSec, initTotalRuntimeSec, REG_SETTINGS
-    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText, startHotkey
+    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText, startHotkey, isEmergencyLeave
     bypassMatch := false
+    isEmergencyLeave := false
     running := !running
     if running {
         ClearMatchLogs()
@@ -1331,7 +1334,7 @@ ForceWinActivate(hwnd) {
 
 MainLoop() {
     global running, PlayBtn, OptionsBtn, LeaveBtn, InGameTime, LoadTime, LobbyTime, rounds, totalRounds, REG_SETTINGS
-    global phase, phaseTick, gameStartTick, matchInProgress, bypassMatch, matchEndTick
+    global phase, phaseTick, gameStartTick, matchInProgress, bypassMatch, matchEndTick, isEmergencyLeave
     while running {
         ClearMatchLogs()
         AddLog("🔍 Searching for a match...")
@@ -1354,11 +1357,20 @@ MainLoop() {
             return
         }
         matchEndTick := 0
-        AddLog("🚪 Leaving match (ESC -> Options -> Return to Lobby)")
-        phase := "Leaving match..."
-        phaseTick := A_TickCount
-        UpdateUI()
-        DoLeaveAction()
+        if (isEmergencyLeave) {
+            isEmergencyLeave := false
+            AddLog("🚪 Emergency exit (spectator escape)")
+            phase := "Leaving match (emergency)..."
+            phaseTick := A_TickCount
+            UpdateUI()
+            DoEmergencyLeaveAction()
+        } else {
+            AddLog("🚪 Leaving match (ESC -> Options -> Return to Lobby)")
+            phase := "Leaving match..."
+            phaseTick := A_TickCount
+            UpdateUI()
+            DoLeaveAction()
+        }
         if (matchInProgress) {
             matchInProgress := false
             rounds += 1
@@ -1415,6 +1427,76 @@ DoPlayAction() {
     }
 }
 
+
+; ----------------------------------------------------------
+; Emergency Fast-Leave Sequence (Spectator Escape)
+; Ultra-rapid exit sequence specifically tuned for when a dead teammate starts spectating
+; Sends ESC FIRST to release 3D raw input camera lock into 2D UI mode (zero camera flick)
+; Compresses menu animations down to balanced safety minimums (~1.1s - 1.2s total)
+; ----------------------------------------------------------
+DoEmergencyLeaveAction() {
+    global OptionsBtn, LeaveBtn, smartRestore, running
+    if !running
+        return
+
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    userHwnd := 0
+    savedX := 0, savedY := 0
+
+    if (smartRestore && fnHwnd) {
+        userHwnd := WinActive("A")
+        CoordMode "Mouse", "Screen"
+        MouseGetPos &savedX, &savedY
+    }
+
+    ox := 0, oy := 0, gw := 0, gh := 0
+    GetFortniteOrigin &ox, &oy, &gw, &gh
+    optX := ox + OptionsBtn[1]
+    optY := oy + OptionsBtn[2]
+    leaveX := ox + LeaveBtn[1]
+    leaveY := oy + LeaveBtn[2]
+
+    CoordMode "Mouse", "Screen"
+
+    if (fnHwnd && !WinActive("ahk_id " fnHwnd)) {
+        ForceWinActivate(fnHwnd)
+        Sleep 100
+    }
+
+    ; 1. Instant ESC keystroke with hold duration for Unreal Engine
+    ; Sent FIRST before any mouse movement so Fortnite unlocks 3D raw input into 2D GUI cursor (zero camera flick)
+    Send "{Esc down}"
+    Sleep 60
+    Send "{Esc up}"
+
+    ; 2. Balanced 400ms safety buffer for Fortnite pause overlay animation
+    Sleep 400
+
+    ; 3. Instant snap and click on Options button (cursor is now in 2D UI mode)
+    MouseMove optX, optY, 0
+    Sleep 40
+    Click
+    Sleep 60
+
+    ; 4. Balanced 400ms safety buffer for sidebar options panel
+    Sleep 400
+
+    ; 5. Instant snap and click on Leave Match button
+    MouseMove leaveX, leaveY, 0
+    Sleep 40
+    Click
+    Sleep 300
+
+    ; 6. Restore previous active window and cursor position if Smart Multitasking is enabled
+    if (smartRestore && fnHwnd && userHwnd && userHwnd != fnHwnd) {
+        Sleep 150
+        if WinExist("ahk_id " userHwnd)
+            ForceWinActivate(userHwnd)
+        CoordMode "Mouse", "Screen"
+        MouseMove savedX, savedY, 0
+    }
+}
 DoLeaveAction() {
     global OptionsBtn, LeaveBtn, smartRestore, running
     if !running
@@ -1431,33 +1513,24 @@ DoLeaveAction() {
         MouseGetPos &savedX, &savedY
     }
 
-    if fnHwnd {
-        ; 1. Move mouse cursor inside Fortnite on its monitor BEFORE activating
-        GetFortniteOrigin &ox, &oy, &gw, &gh
-        optX := ox + OptionsBtn[1]
-        optY := oy + OptionsBtn[2]
-        CoordMode "Mouse", "Screen"
-        MouseMove optX, optY, 0
-        Sleep 50
-
-        ; 2. Force foreground activation on Fortnite's window
+    if (fnHwnd && !WinActive("ahk_id " fnHwnd)) {
         ForceWinActivate(fnHwnd)
-        Sleep 200
+        Sleep 150
     }
 
-    ; 3. Send ESC using Send (SendInput) with hold duration so Unreal Engine registers it reliably
+    ; Send ESC first to unlock 3D mouse look into 2D GUI cursor before moving the mouse
     Send "{Esc down}"
     Sleep 100
     Send "{Esc up}"
     Sleep 1500
 
-    ; 4. Click Options menu and Leave button
+    ; Click Options menu and Leave button
     ClickAt(OptionsBtn)
     Sleep 1500
     ClickAt(LeaveBtn)
     Sleep 1200
 
-    ; 5. Restore previous active window and cursor position if Smart Multitasking is enabled
+    ; Restore previous active window and cursor position if Smart Multitasking is enabled
     if (smartRestore && fnHwnd && userHwnd && userHwnd != fnHwnd) {
         Sleep 250
         if WinExist("ahk_id " userHwnd)
@@ -1515,7 +1588,7 @@ ThankBusDriver() {
 }
 
 WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableAntiAfk := false) {
-    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText
+    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText, isEmergencyLeave, teammateDeadConfirmed
     phase := label
     phaseTick := A_TickCount
     UpdateUI()
@@ -1526,6 +1599,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
         matchEndTick := 0
     alertDone := false
     lastSquadCheckTick := 0
+    isEmergencyLeave := false
 
     ; Anti-AFK state tracking (only active during "In match" and when antiAfk == 1)
     isAfkActive := (enableAntiAfk && antiAfk && phase = "In match")
@@ -1752,8 +1826,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             }
             lastLoggedFnFocus := curFnFocus
 
-            ; 1. Teammate Status Monitoring (every 1000ms)
-            if (A_TickCount - lastTeamCheckTick >= 1000) {
+            ; 1. Teammate Status Monitoring (accelerated to every 350ms for near-instant dead detection)
+            if (A_TickCount - lastTeamCheckTick >= 350) {
                 lastTeamCheckTick := A_TickCount
                 wasTeammateDead := teammateDeadConfirmed
                 CheckTeammatesStatus(&teammateDeadConfirmed, &initialCaptured, initialSlots)
@@ -1762,37 +1836,29 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 }
             }
 
-            ; 2. Spectator Eye Detection (requires teammateDeadConfirmed == true AND confirmed over 2 checks)
-            ; STRICTLY INHIBITED if WE are in spectator mode, currently knocked down, or have died in this match
-            ; (When dead or knocked, any eye icon on screen is watching the teammate, never us!)
-            if (isLocalSpectating || hasDiedInMatch || isLocalKnocked) {
+            ; 2. Spectator Eye Detection (continuous check spaced by 100ms)
+            ; STRICTLY INHIBITED if WE are in local spectator mode (watching a teammate from the grave)
+            if (isLocalSpectating) {
                 spectatorEyeStreak := 0
-            } else if (isSafeForSpectatorCheck && teammateDeadConfirmed && (A_TickCount - lastEyeCheckTick >= 350)) {
+            } else if (isSafeForSpectatorCheck && (A_TickCount - lastEyeCheckTick >= 100)) {
                 lastEyeCheckTick := A_TickCount
                 if DetectSpectatorEye() {
-                    ; Instant double-check: verify we did not enter spectator mode in this exact frame
-                    if DetectSpectatorHUD() {
-                        isLocalSpectating := true
-                        isLocalKnocked := false
-                        hasDiedInMatch := true
-                        spectatorEyeStreak := 0
-                    } else {
-                        spectatorEyeStreak++
-                        if (spectatorEyeStreak >= 2) {
-                            AddLog("👀 Teammate spectating detected! Emergency leave initiated")
-                            phase := "Spectator detected! Leaving match..."
-                            phaseTick := A_TickCount
-                            UpdateUI()
-                            if audioAlert
-                                SoundBeep 1200, 250
-                            ToolTip "👀 Teammate spectating! Leaving match to protect AFK..."
-                            SetTimer () => ToolTip(), -3000
-                            if WinExist(fnExe)
-                                SendEvent "{w up}{a up}{s up}{d up}{Space up}"
-                            matchEndTick := 0
-                            afkStatusText := ""
-                            return true ; Breaks out of WaitPhase and triggers DoLeaveAction()!
-                        }
+                    spectatorEyeStreak++
+                    if (spectatorEyeStreak >= 2) {
+                        AddLog("👀 Teammate spectating detected! Emergency leave initiated")
+                        phase := "Spectator detected! Leaving match..."
+                        phaseTick := A_TickCount
+                        UpdateUI()
+                        if audioAlert
+                            SoundBeep 1200, 250
+                        ToolTip "👀 Teammate spectating! Leaving match to protect AFK..."
+                        SetTimer () => ToolTip(), -3000
+                        if WinExist(fnExe)
+                            SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+                        matchEndTick := 0
+                        afkStatusText := ""
+                        isEmergencyLeave := true
+                        return true ; Breaks out of WaitPhase and triggers DoEmergencyLeaveAction()!
                     }
                 } else {
                     spectatorEyeStreak := 0
@@ -1965,7 +2031,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
                             ; Opposing camera sweep for authentic human tactical strafing
                             SmoothMouseMoveRel(Random(1800, 3200) * oppDir, Random(-50, 50), Random(600, 900))
-                            InterruptiblePatrolSleep(Random(500, 900))
+                            if (!DetectLocalPlayerKnocked() && !isLocalKnocked)
+                                InterruptiblePatrolSleep(Random(500, 900))
                             SendEvent "{" strafeDir " up}"
 
                             nextPatrolActionTick := A_TickCount + Random(350, 650)
@@ -1974,9 +2041,10 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                             ; 4. Lookout Observation Scan (8% chance): crouch or jump + horizontal panoramic head turn
                             if (Random(0, 1)) {
                                 SendEvent "{Ctrl}"
-                                if InterruptiblePatrolSleep(Random(300, 500)) {
+                                if (!DetectLocalPlayerKnocked() && !isLocalKnocked && InterruptiblePatrolSleep(Random(300, 500))) {
                                     SmoothMouseMoveRel(Random(2200, 3800) * (Random(0, 1) ? 1 : -1), 0, 650)
-                                    InterruptiblePatrolSleep(Random(300, 500))
+                                    if (!DetectLocalPlayerKnocked() && !isLocalKnocked)
+                                        InterruptiblePatrolSleep(Random(300, 500))
                                 }
                                 SendEvent "{Ctrl}"
                             } else {
@@ -2684,7 +2752,7 @@ InterruptiblePatrolSleep(ms) {
             SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             return false
         }
-        Sleep Min(100, Max(1, endTick - A_TickCount))
+        Sleep Min(50, Max(1, endTick - A_TickCount))
     }
     return true
 }
@@ -2692,6 +2760,7 @@ InterruptiblePatrolSleep(ms) {
 ; ----------------------------------------------------------
 ; Smooth Natural Camera Panning (Relative Raw Input)
 ; Emulates realistic minimum-jerk human hand trajectories
+; Immediately aborts and releases held keys if dead teammate begins spectating
 ; ----------------------------------------------------------
 SmoothMouseMoveRel(totalDx, totalDy, durationMs := 400) {
     if !WinActive("ahk_exe FortniteClient-Win64-Shipping.exe")
@@ -2709,6 +2778,7 @@ SmoothMouseMoveRel(totalDx, totalDy, durationMs := 400) {
         Loop steps {
             if !WinActive("ahk_exe FortniteClient-Win64-Shipping.exe")
                 break
+
 
             ; Sinusoidal ease-in ease-out factor: 0.5 * (1 - cos(pi * t))
             t := A_Index / steps
