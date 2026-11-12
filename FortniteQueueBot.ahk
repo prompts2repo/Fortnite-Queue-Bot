@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.4)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.5)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -78,7 +78,6 @@ busJumpTick := 0
 matchEndTick := 0
 afkStatusText := ""
 isEmergencyLeave := false
-teammateDeadConfirmed := false
 
 ; Theme Colors
 BG         := "0B0E14"   ; Midnight black background
@@ -172,7 +171,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.4", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.5", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1588,7 +1587,7 @@ ThankBusDriver() {
 }
 
 WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableAntiAfk := false) {
-    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText, isEmergencyLeave, teammateDeadConfirmed
+    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText, isEmergencyLeave
     phase := label
     phaseTick := A_TickCount
     UpdateUI()
@@ -1619,11 +1618,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     nextPatrolActionTick := 0
     isGliderKeyDown := false
 
-    ; Teammate tracking
-    initialSlots := [false, false, false]
-    initialCaptured := false
-    teammateDeadConfirmed := false
-    lastTeamCheckTick := 0
+    ; Spectator eye tracking
     lastEyeCheckTick := 0
     spectatorEyeStreak := 0
     lastSpectatorHudCheckTick := 0
@@ -1826,17 +1821,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             }
             lastLoggedFnFocus := curFnFocus
 
-            ; 1. Teammate Status Monitoring (accelerated to every 350ms for near-instant dead detection)
-            if (A_TickCount - lastTeamCheckTick >= 350) {
-                lastTeamCheckTick := A_TickCount
-                wasTeammateDead := teammateDeadConfirmed
-                CheckTeammatesStatus(&teammateDeadConfirmed, &initialCaptured, initialSlots)
-                if (!wasTeammateDead && teammateDeadConfirmed) {
-                    AddLog("Teammate confirmed eliminated")
-                }
-            }
-
-            ; 2. Spectator Eye Detection (continuous check spaced by 100ms)
+            ; Spectator Eye Detection (continuous check spaced by 100ms)
             ; STRICTLY INHIBITED if WE are in local spectator mode (watching a teammate from the grave)
             if (isLocalSpectating) {
                 spectatorEyeStreak := 0
@@ -2432,97 +2417,6 @@ DetectLocalPlayerAlive() {
         return true
 
     return false
-}
-
-; ----------------------------------------------------------
-; Teammate Status Visual Tracker (Alive vs Downed vs Confirmed Dead)
-; Distinguishes:
-;  - Alive: white name text (#FFFFFF) and green health bar (#74D64D)
-;  - Downed (DBNO): red bleed-out bar (#DC2626/#EF4444) without reboot card (still alive)
-;  - Dead State 1: Cyan Reboot Card (#4F95C9) with green health gone
-;  - Dead State 2: Red Strikethrough (#D94C3A) with green health gone
-; ----------------------------------------------------------
-CheckTeammatesStatus(&teammateDeadConfirmed, &initialCaptured, initialSlots) {
-    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
-    fnHwnd := WinExist(fnExe)
-    if !fnHwnd
-        return
-
-    try {
-        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
-            return
-    }
-
-    ox := 0, oy := 0, fw := 0, fh := 0
-    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
-        return
-
-    scaleX := fw / 1920.0
-    scaleY := fh / 1080.0
-
-    slotNamesY := [748, 804, 860]
-    slotHealthY := [776, 832, 888]
-    baseX := 75
-    nameBoxW := 160
-    nameBoxH := 24
-    healthBoxW := 160
-    healthBoxH := 18
-
-    CoordMode "Pixel", "Screen"
-
-    ; Capture which slots are populated during first checks
-    if (!initialCaptured) {
-        anyActive := false
-        for i in [1, 2, 3] {
-            ny := slotNamesY[i]
-            hy := slotHealthY[i]
-            nx1 := ox + Round(baseX * scaleX), ny1 := oy + Round(ny * scaleY)
-            nx2 := ox + Round((baseX + nameBoxW) * scaleX), ny2 := oy + Round((ny + nameBoxH) * scaleY)
-            hx1 := ox + Round(baseX * scaleX), hy1 := oy + Round(hy * scaleY)
-            hx2 := ox + Round((baseX + healthBoxW) * scaleX), hy2 := oy + Round((hy + healthBoxH) * scaleY)
-
-            if (PixelSearch(&fx, &fy, nx1, ny1, nx2, ny2, 0xFFFFFF, 45) || PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x74D64D, 35)) {
-                initialSlots[i] := true
-                anyActive := true
-            }
-        }
-        if (anyActive)
-            initialCaptured := true
-    }
-
-    ; If we have tracked initial active slots, check if ANY of them is confirmed dead
-    if (initialCaptured) {
-        for i in [1, 2, 3] {
-            if (!initialSlots[i])
-                continue
-
-            ny := slotNamesY[i]
-            hy := slotHealthY[i]
-            nx1 := ox + Round(baseX * scaleX), ny1 := oy + Round(ny * scaleY)
-            nx2 := ox + Round((baseX + nameBoxW) * scaleX), ny2 := oy + Round((ny + nameBoxH) * scaleY)
-            hx1 := ox + Round(baseX * scaleX), hy1 := oy + Round(hy * scaleY)
-            hx2 := ox + Round((baseX + healthBoxW) * scaleX), hy2 := oy + Round((hy + healthBoxH) * scaleY)
-
-            ; 1. Green health bar -> Alive
-            hasGreen := PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x74D64D, 35)
-            if (hasGreen)
-                continue
-
-            ; 2. Red DBNO bar -> Knocked down, still alive (cannot spectate yet)
-            hasDbno := PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0xDC2626, 35) || PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0xEF4444, 35)
-            if (hasDbno)
-                continue
-
-            ; 3. Cyan Reboot Card (#4F95C9) or Red Strikethrough (#D94C3A) -> Confirmed DEAD
-            hasReboot := PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x4F95C9, 35)
-            hasElim := PixelSearch(&fx, &fy, nx1, ny1, nx2, ny2, 0xD94C3A, 35)
-
-            if (hasReboot || hasElim) {
-                teammateDeadConfirmed := true
-                return
-            }
-        }
-    }
 }
 
 ; ----------------------------------------------------------
