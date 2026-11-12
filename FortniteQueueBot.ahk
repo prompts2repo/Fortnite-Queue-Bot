@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.3)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.4)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -172,7 +172,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.3", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.4", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -799,16 +799,16 @@ F7:: {
     global running, phase, bypassMatch, audioAlert, startHotkey
     if (running && phase = "In match") {
         bypassMatch := true
-        AddLog("⚡ Match countdown bypassed manually (F7)")
+        AddLog("Match countdown bypassed manually (F7)")
         if audioAlert
             SoundBeep 1046, 150
-        ToolTip "⚡ Match countdown bypassed! Leaving match..."
+        ToolTip "Match countdown bypassed! Leaving match..."
         SetTimer () => ToolTip(), -2000
     } else if (running) {
-        ToolTip "⚠️ F7 bypass is only available during an active match."
+        ToolTip "F7 bypass is only available during an active match."
         SetTimer () => ToolTip(), -2000
     } else {
-        ToolTip "⚠️ Auto Queue is not running. Press Start or hit " StrUpper(startHotkey) " first."
+        ToolTip "Auto Queue is not running. Press Start or hit " StrUpper(startHotkey) " first."
         SetTimer () => ToolTip(), -2000
     }
 }
@@ -931,7 +931,7 @@ ClearMatchLogs() {
 CopyMatchLogs() {
     global CurrentMatchLogs
     if (CurrentMatchLogs.Length == 0) {
-        ToolTip "⚠️ No logs recorded for this match yet."
+        ToolTip "No logs recorded for this match yet."
         SetTimer () => ToolTip(), -2000
         return
     }
@@ -940,7 +940,7 @@ CopyMatchLogs() {
         out .= "[" item.time "] " item.event "`r`n"
     }
     A_Clipboard := out
-    ToolTip "📋 Match logs (" CurrentMatchLogs.Length " events) copied to clipboard!"
+    ToolTip "Match logs (" CurrentMatchLogs.Length " events) copied to clipboard!"
     SetTimer () => ToolTip(), -2500
 }
 
@@ -1231,7 +1231,7 @@ ToggleRunning(*) {
     running := !running
     if running {
         ClearMatchLogs()
-        AddLog("▶ Auto Queue started (Key: " StrUpper(startHotkey) ")")
+        AddLog("Auto Queue started (Key: " StrUpper(startHotkey) ")")
         phase := "Starting queue..."
         phaseTick := A_TickCount
         gameStartTick := 0
@@ -1240,7 +1240,7 @@ ToggleRunning(*) {
         activeStartTick := A_TickCount
         SetTimer MainLoop, -10
     } else {
-        AddLog("■ Auto Queue stopped")
+        AddLog("Auto Queue stopped")
         phase := "Stopped"
         phaseTick := A_TickCount
         matchEndTick := 0
@@ -1337,7 +1337,7 @@ MainLoop() {
     global phase, phaseTick, gameStartTick, matchInProgress, bypassMatch, matchEndTick, isEmergencyLeave
     while running {
         ClearMatchLogs()
-        AddLog("🔍 Searching for a match...")
+        AddLog("Searching for a match...")
         phase := "Searching for a match..."
         phaseTick := A_TickCount
         UpdateUI()
@@ -1345,13 +1345,13 @@ MainLoop() {
         if !running
             return
         matchInProgress := true
-        AddLog("⏳ Match loading screen entered")
+        AddLog("Match loading screen entered")
         if !WaitPhase(LoadTime, "Match loading...")
             return
         gameStartTick := A_TickCount
         matchEndTick := gameStartTick + InGameTime
         bypassMatch := false
-        AddLog("🎮 In match — cycle countdown started (" FormatTimeLeft(InGameTime) ")")
+        AddLog("In match — cycle countdown started (" FormatTimeLeft(InGameTime) ")")
         if !WaitPhase(InGameTime, "In match", true, true, true) {
             matchEndTick := 0
             return
@@ -1359,13 +1359,13 @@ MainLoop() {
         matchEndTick := 0
         if (isEmergencyLeave) {
             isEmergencyLeave := false
-            AddLog("🚪 Emergency exit (spectator escape)")
+            AddLog("Emergency exit (spectator escape)")
             phase := "Leaving match (emergency)..."
             phaseTick := A_TickCount
             UpdateUI()
             DoEmergencyLeaveAction()
         } else {
-            AddLog("🚪 Leaving match (ESC -> Options -> Return to Lobby)")
+            AddLog("Leaving match (ESC -> Options -> Return to Lobby)")
             phase := "Leaving match..."
             phaseTick := A_TickCount
             UpdateUI()
@@ -1378,7 +1378,7 @@ MainLoop() {
             try RegWrite(totalRounds, "REG_DWORD", REG_SETTINGS, "TotalRounds")
         }
         gameStartTick := 0
-        AddLog("⏳ Returned to lobby — cooldown active (" FormatTimeLeft(LobbyTime) ")")
+        AddLog("Returned to lobby — cooldown active (" FormatTimeLeft(LobbyTime) ")")
         phase := "Lobby cooldown"
         phaseTick := A_TickCount
         UpdateUI()
@@ -1573,8 +1573,8 @@ ThankBusDriver() {
         SendEvent "{" sendKey " down}"
         Sleep 100
         SendEvent "{" sendKey " up}"
-        AddLog("🙏 Thanked the Battle Bus driver (Key: " StrUpper(key) ")")
-        ToolTip "🙏 Thanked bus driver! (" StrUpper(key) ")"
+        AddLog("Thanked the Battle Bus driver (Key: " StrUpper(key) ")")
+        ToolTip "Thanked bus driver! (" StrUpper(key) ")"
         SetTimer () => ToolTip(), -2500
     }
 
@@ -1652,7 +1652,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
         ; Early loading exit: if Battle Bus is detected early during match loading screen
         if (phase = "Match loading..." && DetectBusActive()) {
-            AddLog("🚌 Battle Bus detected early during loading screen")
+            AddLog("Battle Bus detected early during loading screen")
             ThankBusDriver()
             busJumpTick := A_TickCount + 13000
             matchEndTick := 0
@@ -1675,13 +1675,13 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             if (A_TickCount - lastSquadCheckTick >= 5000) {
                 lastSquadCheckTick := A_TickCount
                 if !CheckTeammatesPresent() {
-                    AddLog("⚠️ Squad abandoned! Leaving match early...")
+                    AddLog("Squad abandoned! Leaving match early...")
                     phase := "Squad abandoned! Leaving match early..."
                     phaseTick := A_TickCount
                     UpdateUI()
                     if audioAlert
                         SoundBeep 750, 200
-                    ToolTip "⚠️ Squad abandoned! Leaving match early..."
+                    ToolTip "Squad abandoned! Leaving match early..."
                     SetTimer () => ToolTip(), -3000
                     if isAfkActive && WinExist(fnExe)
                         SendEvent "{w up}{a up}{s up}{d up}{Space up}"
@@ -1713,8 +1713,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                         if isAfkActive && WinExist(fnExe)
                             SendEvent "{w up}{a up}{s up}{d up}{Space up}"
                         isGliderKeyDown := false
-                        AddLog("⚠️ Player knocked down (DBNO) detected! Anti-AFK paused")
-                        ToolTip "⚠️ Knocked down (DBNO)! Protecting AFK status..."
+                        AddLog("Player knocked down (DBNO) detected! Anti-AFK paused")
+                        ToolTip "Knocked down (DBNO)! Protecting AFK status..."
                         SetTimer () => ToolTip(), -3000
                     }
                 } else {
@@ -1732,8 +1732,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                                     afkSubPhase := "ground_patrol"
                                     nextPatrolActionTick := A_TickCount + 1000
                                 }
-                                AddLog("✨ Player revived by teammate! Resuming Anti-AFK patrol")
-                                ToolTip "✨ Revived by teammate! Resuming Anti-AFK simulation..."
+                                AddLog("Player revived by teammate! Resuming Anti-AFK patrol")
+                                ToolTip "Revived by teammate! Resuming Anti-AFK simulation..."
                                 SetTimer () => ToolTip(), -3000
                             }
                         } else {
@@ -1774,11 +1774,11 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                             end := A_TickCount + 120000
                             matchEndTick := end
                             spectatorCappedCountdown := true
-                            AddLog("👀 Player eliminated — Spectator mode active (countdown reduced to 2m)")
-                            ToolTip "👀 Spectator mode detected! Inputs paused, countdown reduced to 2m"
+                            AddLog("Player eliminated — Spectator mode active (countdown reduced to 2m)")
+                            ToolTip "Spectator mode detected! Inputs paused, countdown reduced to 2m"
                         } else {
-                            AddLog("👀 Player eliminated — Spectator mode active (" Max(0, Ceil(remMs / 1000)) "s remaining)")
-                            ToolTip "👀 Spectator mode detected! Inputs paused (" Max(0, Ceil(remMs / 1000)) "s remaining)"
+                            AddLog("Player eliminated — Spectator mode active (" Max(0, Ceil(remMs / 1000)) "s remaining)")
+                            ToolTip "Spectator mode detected! Inputs paused (" Max(0, Ceil(remMs / 1000)) "s remaining)"
                         }
                         SetTimer () => ToolTip(), -3500
                     }
@@ -1797,8 +1797,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                             afkSubPhase := "ground_patrol"
                             nextPatrolActionTick := A_TickCount + 500
                         }
-                        AddLog("✨ Player rebooted! Resuming Anti-AFK patrol")
-                        ToolTip "✨ Rebooted! Resuming Anti-AFK simulation..."
+                        AddLog("Player rebooted! Resuming Anti-AFK patrol")
+                        ToolTip "Rebooted! Resuming Anti-AFK simulation..."
                         SetTimer () => ToolTip(), -3000
                     }
                 }
@@ -1820,9 +1820,9 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             curFnFocus := WinActive(fnExe) ? 1 : 0
             if (lastLoggedFnFocus != -1 && curFnFocus != lastLoggedFnFocus) {
                 if (curFnFocus == 0)
-                    AddLog("⏸️ Anti-AFK paused (Fortnite window not focused)")
+                    AddLog("Anti-AFK paused (Fortnite window not focused)")
                 else
-                    AddLog("▶️ Anti-AFK resumed (Fortnite window focused)")
+                    AddLog("Anti-AFK resumed (Fortnite window focused)")
             }
             lastLoggedFnFocus := curFnFocus
 
@@ -1832,7 +1832,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 wasTeammateDead := teammateDeadConfirmed
                 CheckTeammatesStatus(&teammateDeadConfirmed, &initialCaptured, initialSlots)
                 if (!wasTeammateDead && teammateDeadConfirmed) {
-                    AddLog("💀 Teammate confirmed eliminated")
+                    AddLog("Teammate confirmed eliminated")
                 }
             }
 
@@ -1845,13 +1845,13 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 if DetectSpectatorEye() {
                     spectatorEyeStreak++
                     if (spectatorEyeStreak >= 2) {
-                        AddLog("👀 Teammate spectating detected! Emergency leave initiated")
+                        AddLog("Teammate spectating detected! Emergency leave initiated")
                         phase := "Spectator detected! Leaving match..."
                         phaseTick := A_TickCount
                         UpdateUI()
                         if audioAlert
                             SoundBeep 1200, 250
-                        ToolTip "👀 Teammate spectating! Leaving match to protect AFK..."
+                        ToolTip "Teammate spectating! Leaving match to protect AFK..."
                         SetTimer () => ToolTip(), -3000
                         if WinExist(fnExe)
                             SendEvent "{w up}{a up}{s up}{d up}{Space up}"
@@ -1877,30 +1877,30 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 }
                 afkSubPhase := "ground_patrol"
                 nextPatrolActionTick := A_TickCount + 1000
-                AddLog("🛬 Touchdown confirmed — Anti-AFK ground patrol active")
-                ToolTip "🛬 Landed! Anti-AFK ground patrol active."
+                AddLog("Touchdown confirmed — Anti-AFK ground patrol active")
+                ToolTip "Landed! Anti-AFK ground patrol active."
                 SetTimer () => ToolTip(), -3000
             }
 
             ; Update real-time Anti-AFK dashboard status (displayed live under SYSTEM STATUS)
             if (!WinActive(fnExe)) {
-                afkStatusText := "⏸️ Paused (Fortnite window not focused)"
+                afkStatusText := "Paused (Fortnite window not focused)"
             } else if (isLocalSpectating) {
-                afkStatusText := "👀 Paused (Spectator mode detected)"
+                afkStatusText := "Paused (Spectator mode detected)"
             } else if (isLocalKnocked) {
-                afkStatusText := "⚠️ Paused (Knocked down / DBNO detected)"
+                afkStatusText := "Paused (Knocked down / DBNO detected)"
             } else if (afkSubPhase = "bus_waiting") {
                 if (busFoundTick && jumpScheduledTick && A_TickCount < jumpScheduledTick) {
                     remSec := Max(0, Ceil((jumpScheduledTick - A_TickCount) / 1000))
-                    afkStatusText := "🚌 Bus doors open: jumping in " remSec "s"
+                    afkStatusText := "Bus doors open: jumping in " remSec "s"
                 } else {
-                    afkStatusText := "🚌 Waiting for Battle Bus..."
+                    afkStatusText := "Waiting for Battle Bus..."
                 }
             } else if (afkSubPhase = "descending") {
                 remDesc := Max(0, Ceil((gliderEndTick - A_TickCount) / 1000))
-                afkStatusText := "🛬 Diving: landing in " remDesc "s"
+                afkStatusText := "Diving: landing in " remDesc "s"
             } else if (afkSubPhase = "ground_patrol") {
-                afkStatusText := "🎮 Ground patrol active (WASD + Camera)"
+                afkStatusText := "Ground patrol active (WASD + Camera)"
             }
 
 
@@ -1911,27 +1911,27 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     if (!busFoundTick && DetectBusActive()) {
                         busFoundTick := A_TickCount
                         jumpScheduledTick := busFoundTick + 13000
-                        AddLog("🚌 Battle Bus doors open — jump scheduled in 13s")
+                        AddLog("Battle Bus doors open — jump scheduled in 13s")
                         ThankBusDriver()
                     } else if (!busFoundTick && (A_TickCount - busWaitStartTick >= 13000)) {
                         ; Safety fallback: triggers after 15s in-match if icon was completely missed after the 2-minute loading phase
                         busFoundTick := A_TickCount
                         jumpScheduledTick := A_TickCount + 100
-                        AddLog("🚌 Battle Bus timer fallback — executing jump")
+                        AddLog("Battle Bus timer fallback — executing jump")
                     }
 
                     ; Live countdown tooltip so the user can see exact seconds remaining
                     if (busFoundTick && jumpScheduledTick && A_TickCount < jumpScheduledTick) {
                         remSec := Max(0, Ceil((jumpScheduledTick - A_TickCount) / 1000))
-                        ToolTip "🚌 Bus doors open (Driver thanked)! Jumping in " remSec "s..."
+                        ToolTip "Bus doors open (Driver thanked)! Jumping in " remSec "s..."
                     } else if (!busFoundTick) {
-                        ToolTip "⏳ Anti-AFK: Waiting for Battle Bus green doors icon..."
+                        ToolTip "Anti-AFK: Waiting for Battle Bus green doors icon..."
                     }
 
                     ; Execute bus jump and dive toward landing zone
                     if (jumpScheduledTick && A_TickCount >= jumpScheduledTick) {
-                        AddLog("⚡ Jumping from Battle Bus — diving toward landing zone")
-                        ToolTip "⚡ Jumping from bus! Diving toward landing zone..."
+                        AddLog("Jumping from Battle Bus — diving toward landing zone")
+                        ToolTip "Jumping from bus! Diving toward landing zone..."
                         SendEvent "{Space down}"
                         Sleep 150
                         SendEvent "{Space up}"
@@ -1959,8 +1959,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
                         afkSubPhase := "ground_patrol"
                         nextPatrolActionTick := A_TickCount + 1000
-                        AddLog("🛬 Touchdown confirmed — Anti-AFK ground patrol active")
-                        ToolTip "🛬 Landed! Anti-AFK ground patrol active."
+                        AddLog("Touchdown confirmed — Anti-AFK ground patrol active")
+                        ToolTip "Landed! Anti-AFK ground patrol active."
                         SetTimer () => ToolTip(), -3000
                     } else {
                         ; Maintain continuous forward dive toward ground
@@ -1971,7 +1971,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
                         ; Live landing countdown tooltip
                         remDesc := Max(0, Ceil((gliderEndTick - A_TickCount) / 1000))
-                        ToolTip "🛬 Diving toward island: landing in " remDesc "s..."
+                        ToolTip "Diving toward island: landing in " remDesc "s..."
                     }
                 } else if (afkSubPhase = "ground_patrol") {
                     ; High-Activity Ground Patrol: continuous active WASD exploration & dynamic 360° camera panning
@@ -2069,7 +2069,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             alertDone := true
             if audioAlert
                 SoundBeep 880, 180
-            ToolTip "⚡ Fortnite Queue Bot acting in 3s... (cursor will be restored)"
+            ToolTip "Fortnite Queue Bot acting in 3s... (cursor will be restored)"
         }
 
         Sleep 25
@@ -2638,12 +2638,12 @@ VerifyLobbyArrival() {
     phase := "Verifying lobby arrival..."
     phaseTick := A_TickCount
     UpdateUI()
-    AddLog("🔍 Verifying lobby arrival...")
+    AddLog("Verifying lobby arrival...")
 
     ; Initial check
     if DetectLobbyActive(true) {
-        AddLog("✅ Returned to lobby successfully!")
-        ToolTip "✅ Returned to lobby successfully!"
+        AddLog("Returned to lobby successfully!")
+        ToolTip "Returned to lobby successfully!"
         SetTimer () => ToolTip(), -2500
         return true
     }
@@ -2660,12 +2660,12 @@ VerifyLobbyArrival() {
         phase := "Lobby not found! Retrying exit (" retryIndex "/" maxRetries ")..."
         phaseTick := A_TickCount
         UpdateUI()
-        AddLog("⚠️ Lobby not detected! Re-sending leave command (" retryIndex "/" maxRetries ")")
+        AddLog("Lobby not detected! Re-sending leave command (" retryIndex "/" maxRetries ")")
 
         if audioAlert
             SoundBeep 750, 250
 
-        ToolTip "⚠️ Lobby not detected! Re-sending leave command (" retryIndex "/" maxRetries ")..."
+        ToolTip "Lobby not detected! Re-sending leave command (" retryIndex "/" maxRetries ")..."
 
         ; Execute leave action again
         DoLeaveAction()
@@ -2676,8 +2676,8 @@ VerifyLobbyArrival() {
 
         ; Check again if we reached lobby
         if DetectLobbyActive(true) {
-            AddLog("✅ Lobby detected after retry (" retryIndex "/" maxRetries ")!")
-            ToolTip "✅ Lobby detected after retry (" retryIndex "/" maxRetries ")!"
+            AddLog("Lobby detected after retry (" retryIndex "/" maxRetries ")!")
+            ToolTip "Lobby detected after retry (" retryIndex "/" maxRetries ")!"
             SetTimer () => ToolTip(), -3000
             return true
         }
@@ -2687,10 +2687,10 @@ VerifyLobbyArrival() {
     phase := "Sending recovery ESC..."
     phaseTick := A_TickCount
     UpdateUI()
-    AddLog("⚠️ Lobby not detected after 3 retries — sending recovery ESC")
+    AddLog("Lobby not detected after 3 retries — sending recovery ESC")
     if audioAlert
         SoundBeep 600, 300
-    ToolTip "⚠️ Lobby not detected after 3 retries. Sending recovery ESC before continuing..."
+    ToolTip "Lobby not detected after 3 retries. Sending recovery ESC before continuing..."
     SetTimer () => ToolTip(), -3500
 
     SendRecoveryEsc()
@@ -2865,7 +2865,7 @@ UpdateUI(*) {
 
     ; Phase description text with real-time Anti-AFK engine status
     if (running && phase = "In match" && antiAfk) {
-        currentPhaseText := "In match`n" . (afkStatusText ? afkStatusText : "🎮 Ground patrol active")
+        currentPhaseText := "In match`n" . (afkStatusText ? afkStatusText : "Ground patrol active")
     } else {
         currentPhaseText := running ? phase : ("Ready to queue. Press Start or hit " StrUpper(startHotkey) ".")
     }
