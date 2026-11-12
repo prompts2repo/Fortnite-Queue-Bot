@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.6)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.7)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -55,7 +55,7 @@ OptionsBtn  := [initOptX, initOptY]
 LeaveBtn    := [initLeaveX, initLeaveY]
 
 InGameTime  := initGameMin * 60 * 1000
-LoadTime    := 120 * 1000 ; 2-minute safety loading timeout (or early start when Battle Bus green doors icon is detected)
+LoadTime    := 150 * 1000 ; 2.5-minute safety loading timeout (or early start when Battle Bus green doors icon is detected)
 LobbyTime   := initLobbySec * 1000
 
 running := false
@@ -172,7 +172,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.6", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.7", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1945,7 +1945,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                         AddLog("Battle Bus doors open — jump scheduled in 13s")
                         ThankBusDriver()
                     } else if (!busFoundTick && (A_TickCount - busWaitStartTick >= 13000)) {
-                        ; Safety fallback: triggers after 15s in-match if icon was completely missed after the 2-minute loading phase
+                        ; Safety fallback: triggers after 15s in-match if icon was completely missed after the 2.5-minute loading phase
                         busFoundTick := A_TickCount
                         jumpScheduledTick := A_TickCount + 100
                         AddLog("Battle Bus timer fallback — executing jump")
