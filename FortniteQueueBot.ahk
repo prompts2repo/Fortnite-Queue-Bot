@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.5)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.6)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -78,6 +78,7 @@ busJumpTick := 0
 matchEndTick := 0
 afkStatusText := ""
 isEmergencyLeave := false
+patrolManualPause := false
 
 ; Theme Colors
 BG         := "0B0E14"   ; Midnight black background
@@ -171,7 +172,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.5", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.6", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -418,7 +419,7 @@ ClickableHwnds[StartBtn.Hwnd] := true
 
 ; Hotkey Footer Strip
 FooterPic := AddCustomPicture("x30 y472 w640 h44", hFooterStrip)
-HomeHint := MainGui.AddText("x30 y484 w640 h20 Background101520 c8E9AA8 Center", "[ " StrUpper(startHotkey) " ]  START / STOP   •   [ F7 ]  BYPASS   •   [ F9 ]  COPY COORDS   •   [ F10 ]  EXIT")
+HomeHint := MainGui.AddText("x30 y484 w640 h20 Background101520 c8E9AA8 Center", "[ " StrUpper(startHotkey) " ]  START / STOP   •   [ F7 ]  BYPASS   •   [ F10 ]  PAUSE   •   [ F9 ]  COORDS   •   [ F12 ]  EXIT")
 HomeHint.SetFont("s8 Bold", "Segoe UI")
 
 HomeControls := [HeroPic, StatusStripe, StatusEyebrow, StatusText, PhaseText, Divider, TimerLabel, TimerText, TimerSub
@@ -510,7 +511,7 @@ ThankKeyDesc.SetFont("s8", "Segoe UI")
 Card3Pic := AddCustomPicture("x30 y306 w640 h144 Hidden", hSettingsCard3)
 CoordHead := MainGui.AddText("x50 y316 w500 h18 Background131926 cF8FAFC Hidden", "FORTNITE BUTTON COORDINATES")
 CoordHead.SetFont("s9 Bold", "Segoe UI")
-CoordSub := MainGui.AddText("x50 y334 w500 h16 Background131926 c8E9AA8 Hidden", "Canvas pixel coordinates. Automatically offsets to any monitor Fortnite is on.")
+CoordSub := MainGui.AddText("x50 y334 w580 h16 Background131926 c8E9AA8 Hidden", "Press [ F9 ] in Fortnite to copy coordinates. Paste into inputs below with Ctrl+V.")
 CoordSub.SetFont("s8", "Segoe UI")
 
 ; Row 2: Resolution Preset Buttons
@@ -840,7 +841,41 @@ F9:: {
     }
     SetTimer () => ToolTip(), -2500
 }
-F10::ExitApp
+
+; F10 Patrol Pause: toggles manual control, pausing Anti-AFK ground patrol & diving inputs during active match
+#HotIf running || WinActive("ahk_id " MainGui.Hwnd)
+F10:: {
+    global running, phase, patrolManualPause, audioAlert, startHotkey
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    if (running && phase = "In match") {
+        patrolManualPause := !patrolManualPause
+        if (patrolManualPause) {
+            if WinExist(fnExe)
+                SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+            AddLog("Manual control active (Patrol paused via F10)")
+            if audioAlert
+                SoundBeep 600, 150
+            ToolTip "Patrol PAUSED — Manual control active (Press F10 to resume)"
+            SetTimer () => ToolTip(), -2500
+        } else {
+            AddLog("Patrol resumed via F10")
+            if audioAlert
+                SoundBeep 1000, 150
+            ToolTip "Patrol RESUMED — Bot exploration active"
+            SetTimer () => ToolTip(), -2500
+        }
+    } else if (running) {
+        ToolTip "F10 Patrol Pause is only available during an active match."
+        SetTimer () => ToolTip(), -2000
+    } else {
+        ToolTip "Auto Queue is not running. Press Start or hit " StrUpper(startHotkey) " first."
+        SetTimer () => ToolTip(), -2000
+    }
+}
+#HotIf
+
+; F12: Instant exit
+F12::ExitApp
 
 ; Smart paste inside GUI: automatically splits "X, Y" (e.g. copied via F9) into separate X and Y fields
 #HotIf WinActive("ahk_id " MainGui.Hwnd)
@@ -1224,9 +1259,10 @@ HotkeyContext(*) {
 
 ToggleRunning(*) {
     global running, phase, phaseTick, gameStartTick, activeStartTick, sessionActiveSec, initTotalRuntimeSec, REG_SETTINGS
-    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText, startHotkey, isEmergencyLeave
+    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText, startHotkey, isEmergencyLeave, patrolManualPause
     bypassMatch := false
     isEmergencyLeave := false
+    patrolManualPause := false
     running := !running
     if running {
         ClearMatchLogs()
@@ -1350,12 +1386,15 @@ MainLoop() {
         gameStartTick := A_TickCount
         matchEndTick := gameStartTick + InGameTime
         bypassMatch := false
+        patrolManualPause := false
         AddLog("In match — cycle countdown started (" FormatTimeLeft(InGameTime) ")")
         if !WaitPhase(InGameTime, "In match", true, true, true) {
             matchEndTick := 0
+            patrolManualPause := false
             return
         }
         matchEndTick := 0
+        patrolManualPause := false
         if (isEmergencyLeave) {
             isEmergencyLeave := false
             AddLog("Emergency exit (spectator escape)")
@@ -1587,7 +1626,7 @@ ThankBusDriver() {
 }
 
 WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableAntiAfk := false) {
-    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText, isEmergencyLeave
+    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText, isEmergencyLeave, patrolManualPause
     phase := label
     phaseTick := A_TickCount
     UpdateUI()
@@ -1603,6 +1642,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     ; Anti-AFK state tracking (only active during "In match" and when antiAfk == 1)
     isAfkActive := (enableAntiAfk && antiAfk && phase = "In match")
     afkSubPhase := "bus_waiting" ; "bus_waiting", "gliding", "ground_patrol"
+    if (phase != "In match")
+        patrolManualPause := false
     busFoundTick := 0
     busWaitStartTick := A_TickCount
     jumpScheduledTick := 0
@@ -1642,6 +1683,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             ToolTip
             matchEndTick := 0
             afkStatusText := ""
+            patrolManualPause := false
             return false
         }
 
@@ -1658,6 +1700,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
         ; Bypass match countdown early when F7 is pressed
         if (bypassMatch && phase = "In match") {
             bypassMatch := false
+            patrolManualPause := false
             if isAfkActive && WinExist(fnExe)
                 SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             matchEndTick := 0
@@ -1823,7 +1866,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
 
             ; Spectator Eye Detection (continuous check spaced by 100ms)
             ; STRICTLY INHIBITED if WE are in local spectator mode (watching a teammate from the grave)
-            if (isLocalSpectating) {
+            ; or if manual control is active (patrol paused via F10)
+            if (isLocalSpectating || patrolManualPause) {
                 spectatorEyeStreak := 0
             } else if (isSafeForSpectatorCheck && (A_TickCount - lastEyeCheckTick >= 100)) {
                 lastEyeCheckTick := A_TickCount
@@ -1856,7 +1900,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     SendEvent "{w up}"
                     isGliderKeyDown := false
                 }
-                if WinActive(fnExe) {
+                if (WinActive(fnExe) && !patrolManualPause) {
                     Sleep 150
                     SmoothMouseMoveRel(0, -2400, 500)
                 }
@@ -1868,7 +1912,9 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             }
 
             ; Update real-time Anti-AFK dashboard status (displayed live under SYSTEM STATUS)
-            if (!WinActive(fnExe)) {
+            if (patrolManualPause) {
+                afkStatusText := "Paused (Manual control - Press F10 to resume)"
+            } else if (!WinActive(fnExe)) {
                 afkStatusText := "Paused (Fortnite window not focused)"
             } else if (isLocalSpectating) {
                 afkStatusText := "Paused (Spectator mode detected)"
@@ -1889,8 +1935,8 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             }
 
 
-            ; 3. In-Game Movement Simulation (executed ONLY when Fortnite window is active, NOT spectating, and NOT knocked)
-            if (!isLocalSpectating && !isLocalKnocked && WinActive(fnExe)) {
+            ; 3. In-Game Movement Simulation (executed ONLY when Fortnite window is active, NOT spectating, NOT knocked, and NOT paused manually)
+            if (!patrolManualPause && !isLocalSpectating && !isLocalKnocked && WinActive(fnExe)) {
                 if (afkSubPhase = "bus_waiting") {
                     ; Scan for green bus icon
                     if (!busFoundTick && DetectBusActive()) {
@@ -2637,11 +2683,15 @@ SendRecoveryEsc() {
 ; Immediately returns false and releases held WASD keys if knocked occurs
 ; ----------------------------------------------------------
 InterruptiblePatrolSleep(ms) {
+    global patrolManualPause
     fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
     endTick := A_TickCount + ms
     while (A_TickCount < endTick) {
-        if !WinActive(fnExe)
+        if (!WinActive(fnExe) || patrolManualPause) {
+            if (patrolManualPause && WinExist(fnExe))
+                SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             return false
+        }
         if (ms >= 300 && DetectLocalPlayerKnocked()) {
             SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             return false
@@ -2654,10 +2704,11 @@ InterruptiblePatrolSleep(ms) {
 ; ----------------------------------------------------------
 ; Smooth Natural Camera Panning (Relative Raw Input)
 ; Emulates realistic minimum-jerk human hand trajectories
-; Immediately aborts and releases held keys if dead teammate begins spectating
+; Immediately aborts and releases held keys if dead teammate begins spectating or patrol is paused
 ; ----------------------------------------------------------
 SmoothMouseMoveRel(totalDx, totalDy, durationMs := 400) {
-    if !WinActive("ahk_exe FortniteClient-Win64-Shipping.exe")
+    global patrolManualPause
+    if (!WinActive("ahk_exe FortniteClient-Win64-Shipping.exe") || patrolManualPause)
         return
 
     ; Enable 1ms multimedia timer resolution so Windows sleep steps are precise and fluid
@@ -2670,7 +2721,7 @@ SmoothMouseMoveRel(totalDx, totalDy, durationMs := 400) {
         pi := 3.141592653589793
 
         Loop steps {
-            if !WinActive("ahk_exe FortniteClient-Win64-Shipping.exe")
+            if (!WinActive("ahk_exe FortniteClient-Win64-Shipping.exe") || patrolManualPause)
                 break
 
 
@@ -2830,7 +2881,7 @@ UpdateUI(*) {
 
     if (startHotkey != prevHotkey) {
         prevHotkey := startHotkey
-        HomeHint.Text := "[ " StrUpper(startHotkey) " ]  START / STOP   •   [ F7 ]  BYPASS   •   [ F9 ]  COPY COORDS   •   [ F10 ]  EXIT"
+        HomeHint.Text := "[ " StrUpper(startHotkey) " ]  START / STOP   •   [ F7 ]  BYPASS   •   [ F10 ]  PAUSE   •   [ F9 ]  COORDS   •   [ F12 ]  EXIT"
     }
 }
 
