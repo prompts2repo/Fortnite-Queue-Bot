@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.7)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.8)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -172,7 +172,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.7", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.8", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1551,9 +1551,16 @@ DoLeaveAction() {
         MouseGetPos &savedX, &savedY
     }
 
-    if (fnHwnd && !WinActive("ahk_id " fnHwnd)) {
+    if fnHwnd {
+        ; Pre-position mouse cursor inside Fortnite on its monitor before activating to ensure Unreal Engine captures input
+        GetFortniteOrigin &ox, &oy, &gw, &gh
+        optX := ox + OptionsBtn[1]
+        optY := oy + OptionsBtn[2]
+        CoordMode "Mouse", "Screen"
+        MouseMove optX, optY, 0
+        Sleep 50
         ForceWinActivate(fnHwnd)
-        Sleep 150
+        Sleep 200
     }
 
     ; Send ESC first to unlock 3D mouse look into 2D GUI cursor before moving the mouse
@@ -2486,6 +2493,11 @@ DetectLobbyActive(checkWithActivate := false) {
     if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
         return false
 
+    ; 1. In-Match Safety Guard: if local player health/shield, knocked DBNO, or spectator HUD is active,
+    ; we are definitively STILL IN A MATCH and not in the lobby!
+    if (DetectLocalPlayerAlive() || DetectLocalPlayerKnocked() || DetectSpectatorHUD())
+        return false
+
     ; Search boundary tightly centered around configured PlayBtn coordinates
     bx1 := ox + PlayBtn[1] - Round(fw * 0.05)
     bx2 := ox + PlayBtn[1] + Round(fw * 0.05)
@@ -2498,7 +2510,8 @@ DetectLobbyActive(checkWithActivate := false) {
 
     CoordMode "Pixel", "Screen"
 
-    ; 1. Search for Fortnite Lobby Yellow (#F8FE2C with variation 35)
+    ; 2. Search for Fortnite Lobby Yellow (#F8FE2C with variation 35)
+    ; Real lobby PLAY button is a massive solid yellow rectangle (49/49 cluster density)
     if PixelSearch(&fx, &fy, bx1, by1, bx2, by2, 0xF8FE2C, 35) {
         step := Max(1, Round(fw / 1920.0))
         clusterCount := 0
@@ -2516,8 +2529,10 @@ DetectLobbyActive(checkWithActivate := false) {
                 }
             }
         }
-        if (clusterCount >= 8)
+        if (clusterCount >= 20) {
+            AddLog("Lobby Play button confirmed at (" fx ", " fy ") | Cluster: " clusterCount "/49")
             return true
+        }
     }
 
     ; If not found and checkWithActivate is true and smartRestore is enabled and Fortnite is not foreground:
@@ -2531,24 +2546,29 @@ DetectLobbyActive(checkWithActivate := false) {
         Sleep 150
 
         foundInFront := false
-        if PixelSearch(&fx, &fy, bx1, by1, bx2, by2, 0xF8FE2C, 35) {
-            step := Max(1, Round(fw / 1920.0))
-            clusterCount := 0
-            Loop 7 {
-                dy := (A_Index - 4) * step
+        ; Re-verify in-match guard after bringing Fortnite to front
+        if !(DetectLocalPlayerAlive() || DetectLocalPlayerKnocked() || DetectSpectatorHUD()) {
+            if PixelSearch(&fx, &fy, bx1, by1, bx2, by2, 0xF8FE2C, 35) {
+                step := Max(1, Round(fw / 1920.0))
+                clusterCount := 0
                 Loop 7 {
-                    dx := (A_Index - 4) * step
-                    col := PixelGetColor(fx + dx, fy + dy)
-                    r := (col >> 16) & 0xFF
-                    g := (col >> 8) & 0xFF
-                    b := col & 0xFF
-                    if (r >= 200 && g >= 195 && b <= 95 && (g - b >= 90) && Abs(r - g) <= 45) {
-                        clusterCount++
+                    dy := (A_Index - 4) * step
+                    Loop 7 {
+                        dx := (A_Index - 4) * step
+                        col := PixelGetColor(fx + dx, fy + dy)
+                        r := (col >> 16) & 0xFF
+                        g := (col >> 8) & 0xFF
+                        b := col & 0xFF
+                        if (r >= 200 && g >= 195 && b <= 95 && (g - b >= 90) && Abs(r - g) <= 45) {
+                            clusterCount++
+                        }
                     }
                 }
+                if (clusterCount >= 20) {
+                    AddLog("Lobby Play button confirmed after activating window at (" fx ", " fy ") | Cluster: " clusterCount "/49")
+                    foundInFront := true
+                }
             }
-            if (clusterCount >= 8)
-                foundInFront := true
         }
 
         ; Restore user window and mouse cursor
