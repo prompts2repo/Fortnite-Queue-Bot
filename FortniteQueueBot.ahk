@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.8)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.9)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -79,6 +79,7 @@ matchEndTick := 0
 afkStatusText := ""
 isEmergencyLeave := false
 patrolManualPause := false
+isLocalKnocked := false
 
 ; Theme Colors
 BG         := "0B0E14"   ; Midnight black background
@@ -172,7 +173,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.8", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.9", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1259,10 +1260,11 @@ HotkeyContext(*) {
 
 ToggleRunning(*) {
     global running, phase, phaseTick, gameStartTick, activeStartTick, sessionActiveSec, initTotalRuntimeSec, REG_SETTINGS
-    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText, startHotkey, isEmergencyLeave, patrolManualPause
+    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText, startHotkey, isEmergencyLeave, patrolManualPause, isLocalKnocked
     bypassMatch := false
     isEmergencyLeave := false
     patrolManualPause := false
+    isLocalKnocked := false
     running := !running
     if running {
         ClearMatchLogs()
@@ -1387,14 +1389,17 @@ MainLoop() {
         matchEndTick := gameStartTick + InGameTime
         bypassMatch := false
         patrolManualPause := false
+        isLocalKnocked := false
         AddLog("In match — cycle countdown started (" FormatTimeLeft(InGameTime) ")")
         if !WaitPhase(InGameTime, "In match", true, true, true) {
             matchEndTick := 0
             patrolManualPause := false
+            isLocalKnocked := false
             return
         }
         matchEndTick := 0
         patrolManualPause := false
+        isLocalKnocked := false
         if (isEmergencyLeave) {
             isEmergencyLeave := false
             AddLog("Emergency exit (spectator escape)")
@@ -1633,7 +1638,7 @@ ThankBusDriver() {
 }
 
 WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableAntiAfk := false) {
-    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText, isEmergencyLeave, patrolManualPause
+    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText, isEmergencyLeave, patrolManualPause, isLocalKnocked
     phase := label
     phaseTick := A_TickCount
     UpdateUI()
@@ -1649,8 +1654,10 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     ; Anti-AFK state tracking (only active during "In match" and when antiAfk == 1)
     isAfkActive := (enableAntiAfk && antiAfk && phase = "In match")
     afkSubPhase := "bus_waiting" ; "bus_waiting", "gliding", "ground_patrol"
-    if (phase != "In match")
+    if (phase != "In match") {
         patrolManualPause := false
+        isLocalKnocked := false
+    }
     busFoundTick := 0
     busWaitStartTick := A_TickCount
     jumpScheduledTick := 0
@@ -1691,6 +1698,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             matchEndTick := 0
             afkStatusText := ""
             patrolManualPause := false
+            isLocalKnocked := false
             return false
         }
 
@@ -1708,6 +1716,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
         if (bypassMatch && phase = "In match") {
             bypassMatch := false
             patrolManualPause := false
+            isLocalKnocked := false
             if isAfkActive && WinExist(fnExe)
                 SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             matchEndTick := 0
@@ -1792,6 +1801,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
         ; ======================================================
         ; Local Spectator Mode Monitoring (Eliminated & Spectating a Teammate)
         ; Active ONLY once on the ground (cannot die or spectate while in the Battle Bus or diving)
+        ; Validated strictly by DetectSpectatorHUD() (dual-banner: "SPECTATING" + lime-yellow teammate name)
         ; ======================================================
         isSafeForSpectatorCheck := (isAfkActive ? (afkSubPhase = "ground_patrol") : (gameStartTick && (A_TickCount - gameStartTick >= 45000)))
         if (phase = "In match" && isSafeForSpectatorCheck && (A_TickCount - lastSpectatorHudCheckTick >= 300)) {
@@ -1872,9 +1882,9 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             lastLoggedFnFocus := curFnFocus
 
             ; Spectator Eye Detection (continuous check spaced by 100ms)
-            ; STRICTLY INHIBITED if WE are in local spectator mode (watching a teammate from the grave)
+            ; STRICTLY INHIBITED if WE are in local spectator mode or have died in this match (watching a teammate from the grave)
             ; or if manual control is active (patrol paused via F10)
-            if (isLocalSpectating || patrolManualPause) {
+            if (isLocalSpectating || hasDiedInMatch || patrolManualPause) {
                 spectatorEyeStreak := 0
             } else if (isSafeForSpectatorCheck && (A_TickCount - lastEyeCheckTick >= 100)) {
                 lastEyeCheckTick := A_TickCount
@@ -2012,84 +2022,111 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                         ToolTip "Diving toward island: landing in " remDesc "s..."
                     }
                 } else if (afkSubPhase = "ground_patrol") {
-                    ; High-Activity Ground Patrol: continuous active WASD exploration & dynamic 360° camera panning
+                    ; High-Activity Fluid Ground Patrol: continuous active WASD exploration & dynamic camera steering
+                    ; Extended organic stride lengths (~1.8s - 3.0s) while impactful turns (60°-135°) rotate the minimap arrow
                     if (A_TickCount >= nextPatrolActionTick) {
                         actionRoll := Random(1, 100)
 
-                        if (actionRoll <= 50) {
-                            ; 1. Active Forward Stride & Steering (50% chance): walks forward 1800-3200ms while smoothly steering camera
+                        if (actionRoll <= 45) {
+                            ; 1. Active Forward Stride & Fluid Steering (45% chance):
+                            ; Walks forward for 1.8s - 3.0s with dynamic steering (60°-105°) and continuous active scanning
                             SendEvent "{w down}"
 
-                            ; Optional strafe key for dynamic diagonal pathing (35% chance)
+                            ; Optional diagonal strafe key for organic traversal (35% chance)
                             strafeKey := (Random(1, 100) <= 35) ? (Random(0, 1) ? "d" : "a") : ""
                             if (strafeKey != "")
                                 SendEvent "{" strafeKey " down}"
 
-                            ; Smooth camera heading adjustment while in motion (45° to 90° turn)
-                            steerDx := Random(1200, 2400) * (Random(0, 1) ? 1 : -1)
-                            steerDy := Random(-60, 60)
-                            SmoothMouseMoveRel(steerDx, steerDy, Random(500, 800))
+                            ; Primary smooth camera heading turn while in forward motion (60° to 105°)
+                            steerDx := Random(2200, 3600) * (Random(0, 1) ? 1 : -1)
+                            steerDy := Random(-50, 50)
+                            SmoothMouseMoveRel(steerDx, steerDy, Random(800, 1150))
 
-                            ; 40% chance of a jump or sprint hop mid-stride
-                            if (!DetectLocalPlayerKnocked() && !isLocalKnocked) {
-                                if (Random(1, 100) <= 40) {
-                                    if InterruptiblePatrolSleep(Random(250, 450))
-                                        SendEvent "{Space}"
-                                }
-                                InterruptiblePatrolSleep(Random(500, 850))
-                            }
+                            ; 40% chance of a hop mid-stride without stopping
+                            if (!isLocalKnocked && Random(1, 100) <= 40)
+                                SendEvent "{Space}"
+
+                            ; Secondary horizon micro-adjustment to keep camera active throughout stride
+                            steerDx2 := Random(800, 1600) * (Random(0, 1) ? 1 : -1)
+                            SmoothMouseMoveRel(steerDx2, Random(-30, 30), Random(600, 950))
+
+                            if (!isLocalKnocked)
+                                InterruptiblePatrolSleep(Random(550, 1250))
+
                             SendEvent "{w up}"
                             if (strafeKey != "")
                                 SendEvent "{" strafeKey " up}"
 
-                            ; Short natural hesitation after stride (350-700ms)
-                            nextPatrolActionTick := A_TickCount + Random(350, 700)
+                            ; Snappy natural cadence hesitation (60-140ms)
+                            nextPatrolActionTick := A_TickCount + Random(60, 140)
 
-                        } else if (actionRoll <= 80) {
-                            ; 2. Wide Re-orientation & Sector Turn (30% chance): large 90° to 180° camera rotation + reposition step
-                            turnDx := Random(2500, 4500) * (Random(0, 1) ? 1 : -1)
-                            turnDy := Random(-80, 80)
-                            SmoothMouseMoveRel(turnDx, turnDy, Random(500, 800))
+                        } else if (actionRoll <= 75) {
+                            ; 2. Pronounced Directional Reorientation & Pivot (30% chance):
+                            ; Powerful 85°-135° turn with active 1.8s - 3.0s stride, visibly pivoting the minimap arrow
+                            dirKey := (Random(1, 100) <= 70) ? "w" : (Random(0, 1) ? "d" : "a")
+                            SendEvent "{" dirKey " down}"
 
-                            ; Step forward or strafe in the new direction for 1200-2200ms
-                            if (!DetectLocalPlayerKnocked() && !isLocalKnocked) {
-                                dirKey := (Random(1, 100) <= 70) ? "w" : (Random(0, 1) ? "d" : "a")
-                                SendEvent "{" dirKey " down}"
-                                InterruptiblePatrolSleep(Random(1200, 2200))
-                                SendEvent "{" dirKey " up}"
-                            }
+                            ; Impactful reorientation turn (clearly rotates the minimap arrow)
+                            turnDx := Random(3400, 5200) * (Random(0, 1) ? 1 : -1)
+                            turnDy := Random(-60, 60)
+                            SmoothMouseMoveRel(turnDx, turnDy, Random(850, 1200))
 
-                            nextPatrolActionTick := A_TickCount + Random(400, 800)
+                            ; Continuous forward scanning glide so the camera never freezes while moving
+                            scanDx := Random(1000, 1800) * (Random(0, 1) ? 1 : -1)
+                            SmoothMouseMoveRel(scanDx, Random(-30, 30), Random(550, 900))
 
-                        } else if (actionRoll <= 92) {
-                            ; 3. Lateral Strafe & Perimeter Check (12% chance): strafes left or right while scanning opposite horizon
+                            if (!isLocalKnocked)
+                                InterruptiblePatrolSleep(Random(550, 1250))
+
+                            SendEvent "{" dirKey " up}"
+
+                            ; Snappy natural cadence hesitation (60-140ms)
+                            nextPatrolActionTick := A_TickCount + Random(60, 140)
+
+                        } else if (actionRoll <= 90) {
+                            ; 3. Tactical Lateral Strafe & Horizon Sweep (15% chance):
+                            ; Strafes sideways for 1.8s - 2.9s while sweeping camera across opposite sector
                             strafeDir := Random(0, 1) ? "d" : "a"
                             oppDir := (strafeDir = "d") ? -1 : 1
                             SendEvent "{" strafeDir " down}"
 
-                            ; Opposing camera sweep for authentic human tactical strafing
-                            SmoothMouseMoveRel(Random(1800, 3200) * oppDir, Random(-50, 50), Random(600, 900))
-                            if (!DetectLocalPlayerKnocked() && !isLocalKnocked)
-                                InterruptiblePatrolSleep(Random(500, 900))
+                            ; Opposing camera sweep for authentic tactical strafing (75° to 115°)
+                            SmoothMouseMoveRel(Random(2400, 3800) * oppDir, Random(-40, 40), Random(800, 1150))
+
+                            ; Secondary micro-scan while completing the strafe
+                            SmoothMouseMoveRel(Random(900, 1600) * oppDir, Random(-20, 20), Random(600, 950))
+
+                            if (!isLocalKnocked)
+                                InterruptiblePatrolSleep(Random(550, 1100))
+
                             SendEvent "{" strafeDir " up}"
 
-                            nextPatrolActionTick := A_TickCount + Random(350, 650)
+                            ; Snappy natural cadence hesitation (60-140ms)
+                            nextPatrolActionTick := A_TickCount + Random(60, 140)
 
                         } else {
-                            ; 4. Lookout Observation Scan (8% chance): crouch or jump + horizontal panoramic head turn
-                            if (Random(0, 1)) {
-                                SendEvent "{Ctrl}"
-                                if (!DetectLocalPlayerKnocked() && !isLocalKnocked && InterruptiblePatrolSleep(Random(300, 500))) {
-                                    SmoothMouseMoveRel(Random(2200, 3800) * (Random(0, 1) ? 1 : -1), 0, 650)
-                                    if (!DetectLocalPlayerKnocked() && !isLocalKnocked)
-                                        InterruptiblePatrolSleep(Random(300, 500))
-                                }
-                                SendEvent "{Ctrl}"
-                            } else {
+                            ; 4. Dynamic Momentum Hop & Evasive Pivot (10% chance):
+                            ; Directional jump-stride for 1.8s - 2.8s with dynamic 85°-125° camera pivot
+                            hopKey := (Random(1, 100) <= 70) ? "w" : (Random(0, 1) ? "d" : "a")
+                            SendEvent "{" hopKey " down}"
+
+                            if (!isLocalKnocked) {
                                 SendEvent "{Space}"
-                                SmoothMouseMoveRel(Random(1800, 3200) * (Random(0, 1) ? 1 : -1), Random(-60, 60), 500)
+                                ; Smooth evasive camera pivot during momentum jump
+                                panDx := Random(2800, 4400) * (Random(0, 1) ? 1 : -1)
+                                panDy := Random(-40, 40)
+                                SmoothMouseMoveRel(panDx, panDy, Random(750, 1100))
+
+                                ; Smooth settling glide
+                                SmoothMouseMoveRel(Random(900, 1600) * (Random(0, 1) ? 1 : -1), Random(-20, 20), Random(550, 850))
+
+                                if (!isLocalKnocked)
+                                    InterruptiblePatrolSleep(Random(700, 1150))
                             }
-                            nextPatrolActionTick := A_TickCount + Random(400, 750)
+                            SendEvent "{" hopKey " up}"
+
+                            ; Snappy natural cadence hesitation (60-140ms)
+                            nextPatrolActionTick := A_TickCount + Random(60, 140)
                         }
                     }
                 }
@@ -2703,18 +2740,23 @@ SendRecoveryEsc() {
 ; Immediately returns false and releases held WASD keys if knocked occurs
 ; ----------------------------------------------------------
 InterruptiblePatrolSleep(ms) {
-    global patrolManualPause
+    global patrolManualPause, isLocalKnocked
     fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
     endTick := A_TickCount + ms
+    lastKnockCheckTick := 0
     while (A_TickCount < endTick) {
-        if (!WinActive(fnExe) || patrolManualPause) {
+        if (!WinActive(fnExe) || patrolManualPause || isLocalKnocked) {
             if (patrolManualPause && WinExist(fnExe))
                 SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             return false
         }
-        if (ms >= 300 && DetectLocalPlayerKnocked()) {
-            SendEvent "{w up}{a up}{s up}{d up}{Space up}"
-            return false
+        if (ms >= 300 && (A_TickCount - lastKnockCheckTick >= 200)) {
+            lastKnockCheckTick := A_TickCount
+            if DetectLocalPlayerKnocked() {
+                isLocalKnocked := true
+                SendEvent "{w up}{a up}{s up}{d up}{Space up}"
+                return false
+            }
         }
         Sleep Min(50, Max(1, endTick - A_TickCount))
     }
@@ -2727,8 +2769,8 @@ InterruptiblePatrolSleep(ms) {
 ; Immediately aborts and releases held keys if dead teammate begins spectating or patrol is paused
 ; ----------------------------------------------------------
 SmoothMouseMoveRel(totalDx, totalDy, durationMs := 400) {
-    global patrolManualPause
-    if (!WinActive("ahk_exe FortniteClient-Win64-Shipping.exe") || patrolManualPause)
+    global patrolManualPause, isLocalKnocked
+    if (!WinActive("ahk_exe FortniteClient-Win64-Shipping.exe") || patrolManualPause || isLocalKnocked)
         return
 
     ; Enable 1ms multimedia timer resolution so Windows sleep steps are precise and fluid
@@ -2741,7 +2783,7 @@ SmoothMouseMoveRel(totalDx, totalDy, durationMs := 400) {
         pi := 3.141592653589793
 
         Loop steps {
-            if (!WinActive("ahk_exe FortniteClient-Win64-Shipping.exe") || patrolManualPause)
+            if (!WinActive("ahk_exe FortniteClient-Win64-Shipping.exe") || patrolManualPause || isLocalKnocked)
                 break
 
 
