@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v6.9)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v7.0)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -80,6 +80,7 @@ afkStatusText := ""
 isEmergencyLeave := false
 patrolManualPause := false
 isLocalKnocked := false
+knockedTick := 0
 
 ; Theme Colors
 BG         := "0B0E14"   ; Midnight black background
@@ -173,7 +174,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v6.9", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v7.0", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -1260,11 +1261,12 @@ HotkeyContext(*) {
 
 ToggleRunning(*) {
     global running, phase, phaseTick, gameStartTick, activeStartTick, sessionActiveSec, initTotalRuntimeSec, REG_SETTINGS
-    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText, startHotkey, isEmergencyLeave, patrolManualPause, isLocalKnocked
+    global matchInProgress, rounds, totalRounds, bypassMatch, matchEndTick, afkStatusText, startHotkey, isEmergencyLeave, patrolManualPause, isLocalKnocked, knockedTick
     bypassMatch := false
     isEmergencyLeave := false
     patrolManualPause := false
     isLocalKnocked := false
+    knockedTick := 0
     running := !running
     if running {
         ClearMatchLogs()
@@ -1390,16 +1392,19 @@ MainLoop() {
         bypassMatch := false
         patrolManualPause := false
         isLocalKnocked := false
+        knockedTick := 0
         AddLog("In match — cycle countdown started (" FormatTimeLeft(InGameTime) ")")
         if !WaitPhase(InGameTime, "In match", true, true, true) {
             matchEndTick := 0
             patrolManualPause := false
             isLocalKnocked := false
+            knockedTick := 0
             return
         }
         matchEndTick := 0
         patrolManualPause := false
         isLocalKnocked := false
+        knockedTick := 0
         if (isEmergencyLeave) {
             isEmergencyLeave := false
             AddLog("Emergency exit (spectator escape)")
@@ -1638,7 +1643,7 @@ ThankBusDriver() {
 }
 
 WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableAntiAfk := false) {
-    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText, isEmergencyLeave, patrolManualPause, isLocalKnocked
+    global running, phase, phaseTick, smartRestore, audioAlert, bypassMatch, squadAutoLeave, gameStartTick, antiAfk, busJumpTick, matchEndTick, afkStatusText, isEmergencyLeave, patrolManualPause, isLocalKnocked, knockedTick
     phase := label
     phaseTick := A_TickCount
     UpdateUI()
@@ -1657,6 +1662,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
     if (phase != "In match") {
         patrolManualPause := false
         isLocalKnocked := false
+        knockedTick := 0
     }
     busFoundTick := 0
     busWaitStartTick := A_TickCount
@@ -1699,6 +1705,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             afkStatusText := ""
             patrolManualPause := false
             isLocalKnocked := false
+            knockedTick := 0
             return false
         }
 
@@ -1717,6 +1724,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             bypassMatch := false
             patrolManualPause := false
             isLocalKnocked := false
+            knockedTick := 0
             if isAfkActive && WinExist(fnExe)
                 SendEvent "{w up}{a up}{s up}{d up}{Space up}"
             matchEndTick := 0
@@ -1776,12 +1784,13 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                     if (isLocalKnocked) {
                         ; Revive detection: requires at least 3.5s elapsed, green health bar restored,
                         ; no red DBNO bar, and no spectator HUD for 3 consecutive checks (~1s)
-                        if (knockedTick && (A_TickCount - knockedTick >= 3500) && DetectLocalPlayerAlive() && !DetectSpectatorHUD()) {
+                        if ((!knockedTick || A_TickCount - knockedTick >= 3500) && DetectLocalPlayerAlive() && !DetectSpectatorHUD()) {
                             reviveStreak++
                             if (reviveStreak >= 3) {
                                 isLocalKnocked := false
                                 hasDiedInMatch := false
                                 reviveStreak := 0
+                                knockedTick := 0
                                 if (isAfkActive) {
                                     afkSubPhase := "ground_patrol"
                                     nextPatrolActionTick := A_TickCount + 1000
@@ -1814,6 +1823,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
                 if (spectatorHudStreak >= 2) {
                     isLocalSpectating := true
                     isLocalKnocked := false
+                    knockedTick := 0
                     hasDiedInMatch := true
                     spectatorEyeStreak := 0
 
@@ -1862,6 +1872,7 @@ WaitPhase(ms, label, enablePreAlert := false, enableSquadCheck := false, enableA
             ; Enforce that local spectating is strictly impossible before touching down on the island
             isLocalSpectating := false
             isLocalKnocked := false
+            knockedTick := 0
             hasDiedInMatch := false
             spectatorHudStreak := 0
             spectatorLostStreak := 0
@@ -2422,63 +2433,9 @@ DetectSpectatorControls() {
 }
 
 ; ----------------------------------------------------------
-; Local Player Knocked Down (DBNO) Visual Detector
-; Detects when the local player is knocked down (Down But Not Out)
-; Scans the local health bar area for the distinctive magenta/red bleed-out bar (#BA2660 / #DC2626)
-; ----------------------------------------------------------
-DetectLocalPlayerKnocked() {
-    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
-    fnHwnd := WinExist(fnExe)
-    if !fnHwnd
-        return false
-
-    try {
-        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
-            return false
-    }
-
-    ox := 0, oy := 0, fw := 0, fh := 0
-    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
-        return false
-
-    ; Local player health bar area in bottom-left (tightly calibrated for 100% HUD scale)
-    hx1 := ox + Round(fw * 0.034)
-    hx2 := ox + Round(fw * 0.215)
-    hy1 := oy + Round(fh * 0.908)
-    hy2 := oy + Round(fh * 0.952)
-
-    CoordMode "Pixel", "Screen"
-    step := Max(1, Round(fw / 1920.0))
-
-    ; Search for bleed-out pixels (modern magenta-red #BA2660 or classic red #DC2626 with tolerance 45)
-    if PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0xBA2660, 45) || PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0xDC2626, 45) {
-        ; Offset 3 pixels downward from detected top border to verify directly inside the solid core of the bar
-        centerY := fy + Round(3 * step)
-        redCount := 0
-        Loop 7 {
-            dy := (A_Index - 4) * step
-            Loop 7 {
-                dx := (A_Index - 4) * step
-                col := PixelGetColor(fx + dx, centerY + dy)
-                r := (col >> 16) & 0xFF
-                g := (col >> 8) & 0xFF
-                b := col & 0xFF
-                ; Magenta-red signature: high red, low green, moderate blue <= 140
-                if (r >= 135 && g <= 80 && b <= 140 && (r - g >= 65) && (r >= b))
-                    redCount++
-            }
-        }
-        if (redCount >= 4)
-            return true
-    }
-
-    return false
-}
-
-; ----------------------------------------------------------
 ; Local Player Alive Visual Detector
 ; Confirms the local player is genuinely alive by scanning the bottom-left area for the local health or shield bar
-; Used to eliminate false-positive reboots while spectating (calibrated for 100% HUD scale)
+; Used to eliminate false-positive reboots while spectating and prevent false DBNO triggers (calibrated for 100% HUD scale)
 ; ----------------------------------------------------------
 DetectLocalPlayerAlive() {
     fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
@@ -2495,16 +2452,78 @@ DetectLocalPlayerAlive() {
     if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
         return false
 
-    ; Local player health/shield bar area in bottom-left (tightly calibrated for 100% HUD scale)
-    hx1 := ox + Round(fw * 0.034)
-    hx2 := ox + Round(fw * 0.215)
-    hy1 := oy + Round(fh * 0.908)
-    hy2 := oy + Round(fh * 0.952)
+    ; Local player health and shield bar area in bottom-left (tightly calibrated for 100% HUD scale)
+    ; Shield bar: Y from ~0.884 to ~0.908 | Health bar: Y from ~0.914 to ~0.943
+    hx1 := ox + Round(fw * 0.038)
+    hx2 := ox + Round(fw * 0.210)
+    hy1 := oy + Round(fh * 0.884)
+    hy2 := oy + Round(fh * 0.943)
 
     CoordMode "Pixel", "Screen"
     ; Search for green health bar (#74D64D with tolerance 35) or blue shield (#45B2EF with tolerance 30)
     if PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x74D64D, 35) || PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0x45B2EF, 30)
         return true
+
+    return false
+}
+
+; ----------------------------------------------------------
+; Local Player Knocked Down (DBNO) Visual Detector
+; Detects when the local player is knocked down (Down But Not Out)
+; Scans the local health bar area for the distinctive magenta bleed-out bar (#BA2660)
+; ----------------------------------------------------------
+DetectLocalPlayerKnocked() {
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return false
+
+    try {
+        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
+            return false
+    }
+
+    ; 1. Primary In-Game Guard: if local player has green health or blue shield, they are 100% alive!
+    ; In Fortnite, a knocked player NEVER has a green health bar or blue shield.
+    if DetectLocalPlayerAlive()
+        return false
+
+    ox := 0, oy := 0, fw := 0, fh := 0
+    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
+        return false
+
+    ; Local player DBNO bleed-out bar area strictly inside the health bar (calibrated for 100% HUD scale)
+    ; Strictly confined to the inner health bar box to prevent catching ground terrain, flowers, or icons
+    hx1 := ox + Round(fw * 0.038)
+    hx2 := ox + Round(fw * 0.210)
+    hy1 := oy + Round(fh * 0.914)
+    hy2 := oy + Round(fh * 0.943)
+
+    CoordMode "Pixel", "Screen"
+    step := Max(1, Round(fw / 1920.0))
+
+    ; Search for genuine DBNO bleed-out pixels (modern magenta #BA2660 with tolerance 40)
+    if PixelSearch(&fx, &fy, hx1, hy1, hx2, hy2, 0xBA2660, 40) {
+        ; Verify dense solid bar core: check 7x7 cluster around detected point
+        centerY := fy + Round(3 * step)
+        redCount := 0
+        Loop 7 {
+            dy := (A_Index - 4) * step
+            Loop 7 {
+                dx := (A_Index - 4) * step
+                col := PixelGetColor(fx + dx, centerY + dy)
+                r := (col >> 16) & 0xFF
+                g := (col >> 8) & 0xFF
+                b := col & 0xFF
+                ; Distinctive magenta DBNO signature: high red, low green, medium blue, red > blue
+                if (r >= 140 && g <= 75 && b >= 50 && b <= 135 && (r - g >= 65) && (r >= b))
+                    redCount++
+            }
+        }
+        ; Real DBNO bar is solid and has high cluster fill (>= 25 of 49 pixels), completely rejecting stray noise
+        if (redCount >= 25)
+            return true
+    }
 
     return false
 }
@@ -2740,7 +2759,7 @@ SendRecoveryEsc() {
 ; Immediately returns false and releases held WASD keys if knocked occurs
 ; ----------------------------------------------------------
 InterruptiblePatrolSleep(ms) {
-    global patrolManualPause, isLocalKnocked
+    global patrolManualPause, isLocalKnocked, knockedTick
     fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
     endTick := A_TickCount + ms
     lastKnockCheckTick := 0
@@ -2754,6 +2773,7 @@ InterruptiblePatrolSleep(ms) {
             lastKnockCheckTick := A_TickCount
             if DetectLocalPlayerKnocked() {
                 isLocalKnocked := true
+                knockedTick := A_TickCount
                 SendEvent "{w up}{a up}{s up}{d up}{Space up}"
                 return false
             }
