@@ -17,6 +17,9 @@
 *~
 *.log
 
+# Captured reward screenshots
+Rewards/
+
 # Windows system files
 Thumbs.db
 ehthumbs.db

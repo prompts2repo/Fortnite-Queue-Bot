@@ -1,6 +1,6 @@
 # Fortnite Queue Bot 🎮
 
-[![Version](https://img.shields.io/badge/version-7.0-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
+[![Version](https://img.shields.io/badge/version-7.1-purple.svg)](https://github.com/prompts2repo/Fortnite-Queue-Bot)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue.svg)](https://www.microsoft.com/windows)
 [![Language](https://img.shields.io/badge/language-AutoHotkey%20v2-334455.svg)](https://www.autohotkey.com/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -19,6 +19,7 @@ An automated matchmaking and queue cycle manager for **Fortnite**, built with **
 
 ## 🌟 Key Features
 
+- **Automated Post-Match Reward Claim & Screenshot Archiving**: Intelligently inspects the screen upon returning from a match (and before queuing up for a new match) to detect full-screen reward modals (such as `"TREASURE FOUND!"`, Battle Pass unlocks, or event rewards). Visually verifies the prominent pill-shaped `"CLAIM"` / `"CLAIM ALL"` button (`X: 0.50*fw`, `Y: 0.91*fh`) using dense cluster sampling and dark lettering contrast. Before dismissing the screen, captures a pristine, lossless screenshot of the rewarded items using native Windows GDI+ and archives it into `Rewards\Reward_YYYY-MM-DD_HH-mm-ss.png`. Clicks the claim button, waits for the reward animation to complete, and supports consecutive reward sequences (up to 5 popups) to guarantee that the lobby is completely unobstructed for seamless matchmaking loops. A convenient **VIEW REWARDS** button on the **LOGS** page provides immediate one-click access to your saved loot folder.
 - **Dedicated Match Activity Log Tab**: A full-featured **LOGS** page displaying a live, chronological 2-column event table (`TIME` and `MATCH ACTIVITY / EVENT`). Includes a synchronized top-bar **Cycle Countdown** for instant correlation, one-click **Copy Logs** to clipboard, manual **Clear**, and automatic clearing when starting a new match queue to keep records clean and focused strictly on the current round.
 - **Real-Time Dashboard Engine Telemetry**: Displays live Anti-AFK engine status under the **SYSTEM STATUS** card every 250ms (`Ground patrol active`, `Paused (Manual control - Press F10 to resume)`, `Paused (Fortnite window not focused)`, `Paused (Knocked down / DBNO detected)`, `Paused (Spectator mode detected)`, `Bus doors open: jumping in Xs`, `Diving: landing in Xs`, `Revived! Resuming patrol`), giving total visibility into bot operations.
 - **Manual Control & In-Match Patrol Pause (<kbd>F10</kbd>)**: Pressing <kbd>F10</kbd> during an active match instantly releases all held movement keys and pauses automated mouse sweeps, giving you immediate manual control over your character without stopping the background match countdown timer. While manual control is active, teammate spectator emergency exits are safely suspended to avoid disrupting active gameplay, and ground patrol automatically resets for subsequent rounds upon returning to the lobby.

@@ -13,7 +13,7 @@ if !FileExist(iconPath)
 try TraySetIcon(iconPath)
 
 ; ==========================================================
-; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v7.0)
+; Fortnite Queue Bot — Windows 11 Fluent Gaming Dashboard (v7.1)
 ; ==========================================================
 
 ; Windows Registry configuration path (persists settings without creating any files on disk)
@@ -174,7 +174,7 @@ CreateRoundedHBitmap(w, h, r, fillColor, borderColor := 0, borderWidth := 1, tex
 ; Each control receives a unique HBITMAP handle to avoid Win32 sharing errors
 ; ----------------------------------------------------------
 ; Header elements
-hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v7.0", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
+hVersionBadge    := CreateRoundedHBitmap(42, 20, 6, 0xFF182030, 0xFF2B374E, 1, "v7.1", "Segoe UI", 8, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabDashActive   := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "DASHBOARD", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
 hTabDashInactive := CreateRoundedHBitmap(108, 36, 10, 0xFF141A26, 0xFF222C3F, 1, "DASHBOARD", "Segoe UI", 9, 0xFF8E9AA8, true, 0xFF0F131C)
 hTabSetActive    := CreateRoundedHBitmap(108, 36, 10, 0xFF7C3AED, 0, 0, "SETTINGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0F131C)
@@ -193,6 +193,7 @@ hLogsStatusRed   := CreateRoundedHBitmap(4, 52, 2, 0xFFEF4444, 0, 0, "", "", 0, 
 hLogsStatusGreen := CreateRoundedHBitmap(4, 52, 2, 0xFF10B981, 0, 0, "", "", 0, 0, false, 0xFF131926)
 hCopyLogsBtn     := CreateRoundedHBitmap(140, 36, 8, 0xFF182030, 0xFF2B374E, 1, "COPY LOGS", "Segoe UI", 9, 0xFFFFFFFF, true, 0xFF0B0E14)
 hClearLogsBtn    := CreateRoundedHBitmap(110, 36, 8, 0xFF182030, 0xFF2B374E, 1, "CLEAR", "Segoe UI", 9, 0xFFE11D48, true, 0xFF0B0E14)
+hRewardsBtn      := CreateRoundedHBitmap(140, 36, 8, 0xFF182030, 0xFF2B374E, 1, "VIEW REWARDS", "Segoe UI", 9, 0xFF10B981, true, 0xFF0B0E14)
 hStatCard1   := CreateRoundedHBitmap(202, 84, 12, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
 hStatCard2   := CreateRoundedHBitmap(202, 84, 12, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
 hStatCard3   := CreateRoundedHBitmap(202, 84, 12, 0xFF131926, 0xFF222C3F, 1, "", "", 0, 0, false, 0xFF0B0E14)
@@ -707,7 +708,11 @@ ClearLogsBtn := AddCustomPicture("x178 y496 w110 h36 Hidden", hClearLogsBtn)
 ClearLogsBtn.OnEvent("Click", (*) => ClearMatchLogs())
 ClickableHwnds[ClearLogsBtn.Hwnd] := true
 
-LogsCountText := MainGui.AddText("x300 y505 w370 h20 Background0B0E14 c8E9AA8 Right Hidden", "0 events recorded in current match")
+RewardsBtn := AddCustomPicture("x296 y496 w140 h36 Hidden", hRewardsBtn)
+RewardsBtn.OnEvent("Click", (*) => OpenRewardsFolder())
+ClickableHwnds[RewardsBtn.Hwnd] := true
+
+LogsCountText := MainGui.AddText("x444 y505 w226 h20 Background0B0E14 c8E9AA8 Right Hidden", "0 events recorded in current match")
 LogsCountText.SetFont("s8 Bold", "Segoe UI")
 
 LogsHint := MainGui.AddText("x30 y538 w640 h16 Background0B0E14 c566273 Center Hidden", "Logs automatically clear when starting a new match queue.")
@@ -715,7 +720,7 @@ LogsHint.SetFont("s8", "Segoe UI")
 
 LogsControls := [LogsHeroPic, LogsStatusStripe, LogsStatusEyebrow, LogsStatusText, LogsPhaseText
     , LogsDivider, LogsTimerLabel, LogsTimerText, LogsTimerSub
-    , LogsList, CopyLogsBtn, ClearLogsBtn, LogsCountText, LogsHint]
+    , LogsList, CopyLogsBtn, ClearLogsBtn, RewardsBtn, LogsCountText, LogsHint]
 
 ; ==========================================================
 ; Window Events & Dragging
@@ -978,6 +983,13 @@ CopyMatchLogs() {
     A_Clipboard := out
     ToolTip "Match logs (" CurrentMatchLogs.Length " events) copied to clipboard!"
     SetTimer () => ToolTip(), -2500
+}
+
+OpenRewardsFolder() {
+    rewardsDir := A_ScriptDir "\Rewards"
+    if !DirExist(rewardsDir)
+        try DirCreate(rewardsDir)
+    try Run('explorer.exe "' rewardsDir '"')
 }
 
 ShowPage(page) {
@@ -1376,6 +1388,11 @@ MainLoop() {
     global phase, phaseTick, gameStartTick, matchInProgress, bypassMatch, matchEndTick, isEmergencyLeave
     while running {
         ClearMatchLogs()
+        ; Check and claim any pending reward modal before queueing for a new match
+        CheckAndClaimReward()
+        if !running
+            return
+
         AddLog("Searching for a match...")
         phase := "Searching for a match..."
         phaseTick := A_TickCount
@@ -1436,6 +1453,9 @@ MainLoop() {
         ; Verify that we have successfully returned to the lobby (with up to 3 retries)
         if !VerifyLobbyArrival()
             return
+
+        ; Safety verification: check for any reward modal after returning to lobby
+        CheckAndClaimReward()
     }
 }
 
@@ -2529,6 +2549,254 @@ DetectLocalPlayerKnocked() {
 }
 
 ; ----------------------------------------------------------
+; Capture Screen / Window Region to PNG File using GDI+
+; Saves a lossless screenshot of the target region to disk
+; ----------------------------------------------------------
+CaptureRegionToPng(x, y, w, h, outFile) {
+    if (w <= 0 || h <= 0)
+        return false
+
+    SplitPath outFile, , &dirPath
+    if (dirPath != "" && !DirExist(dirPath))
+        try DirCreate(dirPath)
+
+    hDC := DllCall("GetDC", "Ptr", 0, "Ptr")
+    if !hDC
+        return false
+
+    mDC := DllCall("CreateCompatibleDC", "Ptr", hDC, "Ptr")
+    hBM := DllCall("CreateCompatibleBitmap", "Ptr", hDC, "Int", w, "Int", h, "Ptr")
+    oBM := DllCall("SelectObject", "Ptr", mDC, "Ptr", hBM, "Ptr")
+
+    ; SRCCOPY = 0x00CC0020
+    DllCall("BitBlt", "Ptr", mDC, "Int", 0, "Int", 0, "Int", w, "Int", h, "Ptr", hDC, "Int", x, "Int", y, "UInt", 0x00CC0020)
+
+    DllCall("SelectObject", "Ptr", mDC, "Ptr", oBM)
+    DllCall("DeleteDC", "Ptr", mDC)
+    DllCall("ReleaseDC", "Ptr", 0, "Ptr", hDC)
+
+    pBitmap := 0
+    DllCall("gdiplus\GdipCreateBitmapFromHBITMAP", "Ptr", hBM, "Ptr", 0, "Ptr*", &pBitmap := 0)
+    DllCall("DeleteObject", "Ptr", hBM)
+
+    if !pBitmap
+        return false
+
+    clsid := Buffer(16, 0)
+    DllCall("ole32\CLSIDFromString", "WStr", "{557cf406-1a04-11d3-9a73-0000f81ef32e}", "Ptr", clsid)
+    status := DllCall("gdiplus\GdipSaveImageToFile", "Ptr", pBitmap, "WStr", outFile, "Ptr", clsid, "Ptr", 0)
+    DllCall("gdiplus\GdipDisposeImage", "Ptr", pBitmap)
+
+    return (status == 0)
+}
+
+; ----------------------------------------------------------
+; Fortnite Post-Match Reward Claim Visual Detector
+; Detects "CLAIM" or "CLAIM ALL" modal screen (e.g. "TREASURE FOUND!", Battle Pass rewards)
+; Validates button position, pill color, and inner dark text cluster to avoid false positives
+; ----------------------------------------------------------
+DetectRewardClaimActive(&claimX := 0, &claimY := 0, checkWithActivate := false) {
+    global smartRestore
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return false
+
+    try {
+        if (WinGetMinMax("ahk_id " fnHwnd) == -1)
+            return false
+    }
+
+    ox := 0, oy := 0, fw := 0, fh := 0
+    if !GetFortniteOrigin(&ox, &oy, &fw, &fh)
+        return false
+
+    ; In-Match Safety Guard: if local player is alive, knocked, or spectator HUD is active, we are in a match
+    if (DetectLocalPlayerAlive() || DetectLocalPlayerKnocked() || DetectSpectatorHUD())
+        return false
+
+    centerX := ox + Round(fw * 0.500)
+    CoordMode "Pixel", "Screen"
+
+    CheckRewardAtOffset(&foundX, &foundY) {
+        sampleSpan := Round(fw * 0.10)
+        numSamples := 21
+        step := Max(1, Round(sampleSpan / numSamples))
+
+        Loop 5 {
+            offsetIdx := A_Index - 3 ; -2, -1, 0, 1, 2
+            cy := oy + Round(fh * (0.913 + offsetIdx * 0.006))
+
+            brightCount := 0
+            darkTextCount := 0
+
+            Loop numSamples {
+                sx := centerX - Round(sampleSpan / 2) + (A_Index - 1) * step
+                col := PixelGetColor(sx, cy)
+                r := (col >> 16) & 0xFF
+                g := (col >> 8) & 0xFF
+                b := col & 0xFF
+
+                ; Bright cream / pastel button surface
+                if (r >= 215 && g >= 190 && b >= 165)
+                    brightCount++
+                ; Dark bold "CLAIM" / "CLAIM ALL" lettering inside button
+                else if (r <= 145 && g <= 145 && b <= 145)
+                    darkTextCount++
+            }
+
+            yAbove := Max(oy, cy - Round(fh * 0.045))
+            yBelow := Min(oy + fh - 1, cy + Round(fh * 0.045))
+            colAbove := PixelGetColor(centerX, yAbove)
+            colBelow := PixelGetColor(centerX, yBelow)
+            rA := (colAbove >> 16) & 0xFF, gA := (colAbove >> 8) & 0xFF
+            rB := (colBelow >> 16) & 0xFF, gB := (colBelow >> 8) & 0xFF
+
+            bgAboveDarker := (rA < 215 || gA < 185)
+            bgBelowDarker := (rB < 215 || gB < 185)
+
+            if (brightCount >= 8 && darkTextCount >= 4 && bgAboveDarker && bgBelowDarker) {
+                foundX := centerX
+                foundY := cy
+                return true
+            }
+        }
+        return false
+    }
+
+    if CheckRewardAtOffset(&claimX, &claimY)
+        return true
+
+    ; If not found and checkWithActivate is true, bring Fortnite to front to verify unobscured
+    if (checkWithActivate && smartRestore && fnHwnd && !WinActive("ahk_id " fnHwnd)) {
+        userHwnd := WinActive("A")
+        CoordMode "Mouse", "Screen"
+        MouseGetPos &savedX, &savedY
+
+        ForceWinActivate(fnHwnd)
+        Sleep 150
+
+        foundInFront := false
+        if !(DetectLocalPlayerAlive() || DetectLocalPlayerKnocked() || DetectSpectatorHUD()) {
+            if CheckRewardAtOffset(&claimX, &claimY)
+                foundInFront := true
+        }
+
+        ; If not found, immediately restore user window
+        if (!foundInFront && userHwnd && userHwnd != fnHwnd && WinExist("ahk_id " userHwnd)) {
+            ForceWinActivate(userHwnd)
+            CoordMode "Mouse", "Screen"
+            MouseMove savedX, savedY, 0
+        }
+
+        return foundInFront
+    }
+
+    return false
+}
+
+; ----------------------------------------------------------
+; Post-Match Reward Claim Handler & Screenshot Archiver
+; Automatically screenshots the reward screen and clicks "CLAIM" or "CLAIM ALL"
+; Loops to handle consecutive reward screens before proceeding to the lobby
+; ----------------------------------------------------------
+CheckAndClaimReward() {
+    global running, smartRestore, audioAlert, phase, phaseTick
+    if !running
+        return false
+
+    fnExe := "ahk_exe FortniteClient-Win64-Shipping.exe"
+    fnHwnd := WinExist(fnExe)
+    if !fnHwnd
+        return false
+
+    userHwnd := 0
+    savedX := 0, savedY := 0
+    if (smartRestore) {
+        userHwnd := WinActive("A")
+        CoordMode "Mouse", "Screen"
+        MouseGetPos &savedX, &savedY
+    }
+
+    claimX := 0, claimY := 0
+    if !DetectRewardClaimActive(&claimX, &claimY, true)
+        return false
+
+    claimedAny := false
+    rewardsDir := A_ScriptDir "\Rewards"
+
+    Loop 5 {
+        if !running
+            break
+
+        if (A_Index > 1) {
+            if !DetectRewardClaimActive(&claimX, &claimY, false)
+                break
+        }
+
+        claimedAny := true
+        oldPhase := phase
+        phase := "Claiming reward..."
+        phaseTick := A_TickCount
+        UpdateUI()
+
+        ; Ensure Fortnite is active and frontmost for screenshot
+        ForceWinActivate(fnHwnd)
+        Sleep 250
+
+        ox := 0, oy := 0, fw := 0, fh := 0
+        GetFortniteOrigin(&ox, &oy, &fw, &fh)
+
+        timestamp := FormatTime(A_Now, "yyyy-MM-dd_HH-mm-ss")
+        shotFileName := "Reward_" timestamp ".png"
+        shotFullPath := rewardsDir "\" shotFileName
+
+        if FileExist(shotFullPath)
+            shotFullPath := rewardsDir "\Reward_" timestamp "_" A_Index ".png"
+
+        savedOk := CaptureRegionToPng(ox, oy, fw, fh, shotFullPath)
+
+        if savedOk {
+            AddLog("Reward detected! Saved: " shotFileName)
+            ToolTip "Reward detected! Screenshot saved: " shotFileName
+        } else {
+            AddLog("Reward detected! (Claiming...)")
+            ToolTip "Reward detected! Claiming..."
+        }
+
+        ; Click "CLAIM" / "CLAIM ALL" button
+        ClickAt([claimX - ox, claimY - oy])
+
+        if audioAlert {
+            SoundBeep 880, 150
+            Sleep 50
+            SoundBeep 1175, 200
+        }
+
+        ; Wait 2 seconds for claim animation and any next reward to transition
+        Sleep 2000
+
+        phase := oldPhase
+        phaseTick := A_TickCount
+        UpdateUI()
+    }
+
+    ; Restore user's foreground window after all claims complete
+    if (smartRestore && userHwnd && userHwnd != fnHwnd && WinExist("ahk_id " userHwnd)) {
+        Sleep 200
+        ForceWinActivate(userHwnd)
+        CoordMode "Mouse", "Screen"
+        MouseMove savedX, savedY, 0
+    }
+
+    if claimedAny {
+        SetTimer () => ToolTip(), -3500
+    }
+
+    return claimedAny
+}
+
+; ----------------------------------------------------------
 ; Fortnite Lobby Active Visual Detector
 ; Scans the designated Play button coordinate area for the distinctive neon-yellow PLAY button (#F8FE2C)
 ; Uses 49-point cluster verification to completely prevent false positives from terrain, buildings, or loading art
@@ -2656,6 +2924,9 @@ VerifyLobbyArrival() {
     UpdateUI()
     AddLog("Verifying lobby arrival...")
 
+    ; Check if a reward screen popped up upon returning to lobby and claim it
+    CheckAndClaimReward()
+
     ; Initial check
     if DetectLobbyActive(true) {
         AddLog("Returned to lobby successfully!")
@@ -2671,6 +2942,17 @@ VerifyLobbyArrival() {
     Loop maxRetries {
         if !running
             return false
+
+        ; Check if reward screen appeared during the delay
+        if CheckAndClaimReward() {
+            Sleep 1000
+            if DetectLobbyActive(true) {
+                AddLog("Returned to lobby successfully after claiming reward!")
+                ToolTip "Returned to lobby successfully!"
+                SetTimer () => ToolTip(), -2500
+                return true
+            }
+        }
 
         retryIndex := A_Index
         phase := "Lobby not found! Retrying exit (" retryIndex "/" maxRetries ")..."
@@ -2689,6 +2971,9 @@ VerifyLobbyArrival() {
         ; Wait 20 seconds for the leave action and loading transition
         if !WaitPhase(retryDelayMs, "Lobby retry (" retryIndex "/" maxRetries ")", true)
             return false
+
+        ; Check if reward screen appeared after leaving
+        CheckAndClaimReward()
 
         ; Check again if we reached lobby
         if DetectLobbyActive(true) {
@@ -2711,6 +2996,9 @@ VerifyLobbyArrival() {
 
     SendRecoveryEsc()
     Sleep 1500
+
+    ; Final check for reward or lobby after ESC
+    CheckAndClaimReward()
     return true
 }
 
